@@ -20,6 +20,8 @@ import tempfile
 import threading
 import time
 import urllib.request
+import urllib.error
+import shutil
 import webbrowser
 
 import numpy as np
@@ -47,21 +49,48 @@ def valid(path):
         return hashlib.file_digest(stream, "sha256").hexdigest() == FILES[path.name]
 
 
-def install(folder, status):
+class DownloadCancelled(Exception):
+    pass
+
+
+def install(folder, status, cancel=None):
+    """Only commit complete, digest-checked files. Never replace a valid download."""
+    for attempt in range(3):
+        try:
+            return _install(folder,status,cancel)
+        except (OSError, urllib.error.URLError) as error:
+            if isinstance(error,urllib.error.HTTPError) and error.code not in (408,429,500,502,503,504):
+                raise
+            if isinstance(error, (PermissionError, FileNotFoundError)) or attempt == 2:
+                raise
+            status(f"Connection interrupted. Retrying ({attempt+1}/2)…")
+            if (cancel or threading.Event()).wait(2**attempt):
+                raise DownloadCancelled()
+
+
+def _install(folder, status, cancel):
+    def check():
+        if cancel is not None and cancel.is_set():
+            raise DownloadCancelled()
+
     folder.mkdir(parents=True, exist_ok=True)
     for name in FILES:
+        check()
         dest = folder / name
         if valid(dest):
             continue
+        if shutil.disk_usage(folder).free < 240_000_000:
+            raise ValueError("Free at least 240 MB and try again.")
         fd, tmp = tempfile.mkstemp(dir=folder)
         try:
             digest = hashlib.sha256()
             with os.fdopen(fd, "wb") as out, urllib.request.urlopen(
-                f"{CARD}/resolve/{REVISION}/{name}", timeout=60
+                f"{CARD}/resolve/{REVISION}/{name}", timeout=30
             ) as response:
                 if not response.url.startswith("https://"):
                     raise ValueError("Insecure download.")
                 while part := response.read(1024 * 1024):
+                    check()
                     out.write(part)
                     digest.update(part)
                     if out.tell() > 204_000_000:
@@ -69,6 +98,7 @@ def install(folder, status):
                     status(f"Downloading {name} · {out.tell()/1e6:.1f} MB")
             if digest.hexdigest() != FILES[name]:
                 raise ValueError("Model verification failed. Retry the download.")
+            check()
             os.replace(tmp, dest)
         finally:
             Path(tmp).unlink(missing_ok=True)
@@ -165,6 +195,8 @@ def transcribe(model, src, stop, cancel, emit, file=False):
                     emit("status","Center your face in the camera.")
                     continue
                 n = len(take.crops)
+                if not file and (n==1 or n%5==0):
+                    emit("preview",cv2.imencode(".png",take.crops[-1])[1].tobytes())
                 emit("status",f"Reading lips · {n/25:.1f} / 18 seconds")
                 if draft and draft.done():
                     emit("draft",draft.result())
@@ -187,10 +219,14 @@ def windows_key(emit):
     import ctypes
     from ctypes import wintypes
     user = ctypes.windll.user32
-    if not user.RegisterHotKey(None,1,0x4005,0x20):  # no-repeat, Alt + Shift + Space
+    if user.RegisterHotKey(None,1,0x4005,0x20):
+        key="Alt + Shift + Space"
+    elif user.RegisterHotKey(None,1,0x4003,0x20):
+        key="Ctrl + Alt + Space"
+    else:
         emit("shortcut","Shortcut unavailable. Use the button.")
         return
-    emit("shortcut","Alt + Shift + Space starts and stops in any app.")
+    emit("shortcut",f"{key} starts and stops in any app.")
     msg = wintypes.MSG()
     while user.GetMessageW(ctypes.byref(msg),None,0,0)>0:
         if msg.message==0x0312 and msg.wParam==1:
@@ -202,89 +238,134 @@ def window(args):
     from tkinter import ttk
     root = tk.Tk()
     root.title("MouthKey")
-    root.minsize(470,370)
-    panel = ttk.Frame(root,padding=20)
+    root.minsize(495,410)
+    panel=ttk.Frame(root,padding=20)
     panel.pack(fill="both",expand=True)
-    ttk.Label(panel,text="MouthKey",font=("TkDefaultFont",18,"bold")).pack(anchor="w")
-    ttk.Label(panel,text="English  ·  Camera only  ·  On device").pack(anchor="w")
-    hint = tk.StringVar(value="Use Start or press Ctrl + Return in this window.")
+    header=ttk.Frame(panel)
+    header.pack(fill="x")
+    ttk.Label(header,text="MouthKey",font=("TkDefaultFont",19,"bold")).pack(side="left")
+    ttk.Label(header,text="English  ·  Camera only  ·  Local").pack(side="right")
+    hint=tk.StringVar(value="Use Start or press Ctrl + Return in this window.")
     ttk.Label(panel,textvariable=hint).pack(anchor="w",pady=8)
-    transcript = tk.Text(panel,width=46,height=5,font=("TkDefaultFont",13),wrap="word",padx=10,pady=10)
+    transcript=tk.Text(panel,width=46,height=5,font=("TkDefaultFont",13),wrap="word",
+                       padx=12,pady=10,undo=True)
     transcript.pack(fill="both",expand=True)
-    status = tk.StringVar()
-    ttk.Label(panel,textvariable=status,wraplength=450).pack(anchor="w",pady=10)
-    controls = ttk.Frame(panel)
+    feedback=ttk.Frame(panel)
+    feedback.pack(fill="x",pady=10)
+    image=ttk.Label(feedback)
+    image.pack(side="right")
+    status=tk.StringVar()
+    ttk.Label(feedback,textvariable=status,wraplength=385).pack(side="left")
+    controls=ttk.Frame(panel)
     controls.pack(fill="x")
-    jobs = queue.Queue()
-    emit = lambda kind,value: jobs.put((kind,value))
-    stop,cancel = threading.Event(),threading.Event()
-    model = None
-    state = "setup"
-    previous = ""
+    jobs=queue.Queue()
+    def emit(kind,value):
+        jobs.put((kind,value))
+    stop,cancel=threading.Event(),threading.Event()
+    model=None
+    state="setup"
+    previous=""
+    camera=tk.IntVar(value=args.camera)
+    auto=tk.BooleanVar(value=False)
+    closing=False
 
     def change(new):
         nonlocal state
-        state = new
+        state=new
         primary.configure(text={"setup":"Accept terms and download","loading":"Loading…",
                                 "ready":"Start","active":"Finish","wait":"Finishing…"}[new],
                           state="disabled" if new in ("loading","wait") else "normal")
-        discard.configure(state="normal" if new in ("active","wait") else "disabled")
+        discard.configure(state="normal" if new in ("active","wait","loading") else "disabled")
         copy_button.configure(state="normal" if new=="ready" else "disabled")
+        clear_button.configure(state="normal" if new=="ready" else "disabled")
+        options.configure(state="readonly" if new=="ready" else "disabled")
+        checkbox.configure(state="normal" if new=="ready" else "disabled")
+        if new!="active":
+            image.configure(image="")
+            image.image=None
+        if new=="ready":
+            root.title("MouthKey")
     def put(text):
         transcript.configure(state="normal")
         transcript.delete("1.0","end")
         transcript.insert("1.0",text)
+        transcript.edit_reset()
         transcript.configure(state="normal" if state=="ready" else "disabled")
     def copy():
         text=transcript.get("1.0","end-1c").strip()
-        if text:
+        if not text:
+            status.set("There’s no text to copy.")
+            return
+        try:
             root.clipboard_clear()
             root.clipboard_append(text)
             status.set("Copied. Paste into your text field.")
-    def task(load,download):
+        except tk.TclError:
+            status.set("Clipboard busy. Your text is here. Try Copy again.")
+    def task(load,download,source):
         try:
             if load:
                 if download:
-                    install(args.model,lambda t:emit("status",t))
+                    install(args.model,lambda t:emit("status",t),cancel)
+                if cancel.is_set():
+                    raise DownloadCancelled()
                 emit("model",Model(args.model))
             else:
-                text=transcribe(model,args.camera,stop,cancel,emit)
+                text=transcribe(model,source,stop,cancel,emit)
                 emit("result",text)
+        except DownloadCancelled:
+            emit("error","Download cancelled.")
         except Exception as exc:
-            emit("error",str(exc))
-    def toggle(event=None):
+            emit("error",str(exc)[:230])
+    def begin(load,download=False):
         nonlocal previous
+        previous=transcript.get("1.0","end-1c")
+        change("loading" if load else "active")
+        stop.clear()
+        cancel.clear()
+        if not load:
+            put("")
+            root.title("MouthKey · Camera active")
+        status.set("Preparing model…" if load else "Camera starting…")
+        threading.Thread(target=task,args=(load,download,camera.get()),daemon=True).start()
+    def toggle(event=None):
         if state=="active":
             stop.set()
             change("wait")
-        elif state in ("setup","ready"):
-            if state=="setup" and event is not None:
-                return "break"
-            load=state=="setup"
-            previous=transcript.get("1.0","end-1c")
-            change("loading" if load else "active")
-            stop.clear()
-            cancel.clear()
-            if not load:
-                put("")
-            status.set("Preparing model…" if load else "Camera starting…")
-            threading.Thread(target=task,args=(load,load),daemon=True).start()
+        elif state=="ready":
+            begin(False)
+        elif state=="setup" and event is None:
+            begin(True,True)
         return "break"
     def abort(event=None):
-        if state in ("active","wait"):
+        if state in ("active","wait","loading"):
             cancel.set()
             stop.set()
             change("wait")
+            status.set("Cancelling…")
+    def close():
+        nonlocal closing
+        closing=True
+        if state in ("setup","ready"):
+            root.destroy()
+            return
+        abort()
+        root.after(35000,root.destroy)
     def handle():
         nonlocal model
         while not jobs.empty():
             kind,value=jobs.get()
+            if closing:
+                if kind in ("result","error","model"):
+                    root.destroy()
+                    return
+                continue
             if kind=="shortcut":
                 hint.set(value)
             elif kind=="toggle":
                 if state in ("ready","active"):
                     toggle()
-            elif kind=="model":
+            elif kind=="model" and not cancel.is_set():
                 model=value
                 change("ready")
                 put("")
@@ -300,14 +381,18 @@ def window(args):
                         copy()
                     else:
                         status.set("Review the text, then copy it.")
-            elif kind=="error":
+            elif kind in ("error","model"):
                 change("ready" if model else "setup")
                 put(previous)
-                status.set(value)
-            elif kind=="draft":
-                put(value)
-            else:
-                status.set(value)
+                status.set("Cancelled." if cancel.is_set() else value)
+            elif not cancel.is_set():
+                if kind=="draft" and state=="active":
+                    put(value)
+                elif kind=="preview" and state=="active":
+                    image.image=tk.PhotoImage(data=value)
+                    image.configure(image=image.image)
+                elif kind=="status":
+                    status.set(value)
         root.after(50,handle)
     primary=ttk.Button(controls,command=toggle)
     primary.pack(side="left")
@@ -315,33 +400,62 @@ def window(args):
     discard.pack(side="left",padx=6)
     copy_button=ttk.Button(controls,text="Copy",command=copy)
     copy_button.pack(side="right")
-    auto=tk.BooleanVar(value=False)
-    ttk.Checkbutton(panel,variable=auto,text="Copy automatically after each take").pack(anchor="w",pady=7)
+    clear_button=ttk.Button(controls,text="Clear",command=lambda:put(""))
+    clear_button.pack(side="right",padx=5)
+    row=ttk.Frame(panel)
+    row.pack(fill="x",pady=10)
+    checkbox=ttk.Checkbutton(row,variable=auto,text="Copy automatically after each take")
+    checkbox.pack(side="left")
+    options=ttk.Combobox(row,textvariable=camera,values=sorted({args.camera,*range(6)}),width=3)
+    options.pack(side="right")
+    ttk.Label(row,text="Camera  ").pack(side="right")
     ttk.Button(panel,text="Model terms",command=lambda:webbrowser.open(CARD)).pack(anchor="w")
     root.bind("<Control-Return>",toggle)
     root.bind("<Escape>",abort)
+    root.protocol("WM_DELETE_WINDOW",close)
     if sys.platform=="win32":
         threading.Thread(target=windows_key,args=(emit,),daemon=True).start()
+    change("setup")
+    put("Face the camera and mouth a short phrase. Check the words before you paste.\n\nDownload the 203 MB English model from Hugging Face for noncommercial research. Read the terms first.")
     if all((args.model/f).exists() for f in FILES):
-        change("loading")
-        status.set("Checking model…")
-        threading.Thread(target=task,args=(True,False),daemon=True).start()
+        begin(True)
     else:
-        change("setup")
-        put("Download the 203 MB English model from Hugging Face for noncommercial research. Check the model terms first.")
         status.set("Record only yourself or people who consent.")
     handle()
     root.mainloop()
+
+
+def self_test(directory):
+    """Test the packaged widgets, local face graph and inference runtime without a camera."""
+    import tkinter as tk
+    root=tk.Tk()
+    root.withdraw()
+    field=tk.Text(root)
+    field.insert("1.0","Local")
+    if field.get("1.0","end-1c")!="Local":
+        raise RuntimeError("Text editor failed")
+    image=tk.PhotoImage(data=cv2.imencode(".png",np.zeros((88,88),np.uint8))[1].tobytes())
+    if image.width()!=88: raise RuntimeError("Thumbnail failed")
+    root.destroy()
+    with mp.solutions.face_mesh.FaceMesh(max_num_faces=2) as mesh:
+        mesh.process(np.zeros((480,640,3),np.uint8))
+    if "CPUExecutionProvider" not in ort.get_available_providers():
+        raise RuntimeError("CPU provider unavailable")
+    if all((directory/name).is_file() for name in FILES):
+        Model(directory).read([np.zeros((88,88),np.uint8)]*15)
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",type=Path,default=DEFAULT)
     parser.add_argument("--camera",type=int,default=0)
+    parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--video",help="Read an upright video locally instead of starting the app.")
     args=parser.parse_args()
     cv2.setNumThreads(1)
-    if args.video:
+    if args.self_test:
+        self_test(args.model)
+    elif args.video:
         if not Path(args.video).is_file():
             parser.error("Choose a local file.")
         print(transcribe(Model(args.model),args.video,threading.Event(),threading.Event(),

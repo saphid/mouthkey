@@ -21,8 +21,8 @@ def loop(root):
     def verify():
         widgets=root.winfo_children()[0].winfo_children()
         field=next(x for x in widgets if isinstance(x,tk.Text))
-        bar=next(x for x in widgets if isinstance(x,ttk.Frame))
-        start,discard,copy=bar.winfo_children()
+        bar=next(x for x in widgets if isinstance(x,ttk.Frame) and any(isinstance(b,ttk.Button) for b in x.winfo_children()))
+        start,discard,copy,_=bar.winfo_children()
         def tick():
             if start.cget('text')=='Start':
                 if not result:
