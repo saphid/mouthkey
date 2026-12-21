@@ -1,0 +1,49 @@
+id,split,group,text
+01,practice,requests,Please open a blank note
+02,practice,requests,Show me the last page
+03,practice,requests,Read the message back to me
+04,practice,requests,Find the file I saved this morning
+05,practice,requests,What is the name of this street
+06,practice,requests,How far is the nearest station
+07,practice,lip closures,Buy a paper bag at the market
+08,practice,lip closures,Bring my blue book back
+09,practice,lip closures,Put the map on the table
+10,practice,lip closures,Meet me by the purple mailbox
+11,practice,lip closures,Pack a big picnic before noon
+12,practice,lip closures,My brother baked a pie
+13,practice,timing,I need a little more time
+14,practice,timing,We can meet after the train arrives
+15,practice,timing,The new folder is almost ready
+16,practice,timing,I can finish this by myself
+17,practice,timing,Let me check the other room
+18,practice,timing,The next bus will be here soon
+19,practice,corrections,Take the first one actually the second
+20,practice,corrections,The color is red sorry I meant green
+21,practice,corrections,Leave it open no close it
+22,practice,corrections,Thursday is fine wait make it Friday
+23,practice,corrections,Turn left I mean right
+24,practice,corrections,I want the large one no the small one
+25,evaluation,requests,Could you move the window to the left
+26,evaluation,requests,What does the button at the bottom do
+27,evaluation,requests,Show me where the river ends
+28,evaluation,requests,Please open the photograph beside the list
+29,evaluation,requests,Can we go back to the main menu
+30,evaluation,requests,When will the library open again
+31,evaluation,lip closures,The puppy fell asleep on the blanket
+32,evaluation,lip closures,Pass me the bottle of water
+33,evaluation,lip closures,My bike is parked by the gate
+34,evaluation,lip closures,We put the apples in a bowl
+35,evaluation,lip closures,The picture above my bed is new
+36,evaluation,lip closures,Both people made the same mistake
+37,evaluation,timing,The letter arrived yesterday afternoon
+38,evaluation,timing,It usually takes about half an hour
+39,evaluation,timing,A very small change would help
+40,evaluation,timing,There is another way to get there
+41,evaluation,timing,Everything was quiet when we came home
+42,evaluation,timing,I will try again in a few minutes
+43,evaluation,corrections,Choose the blue one actually choose yellow
+44,evaluation,corrections,Use the front door no the side door
+45,evaluation,corrections,Meet at six sorry make it seven
+46,evaluation,corrections,I thought it was closed but it is open
+47,evaluation,corrections,Start at the top no start at the bottom
+48,evaluation,corrections,Make that two tickets instead of three

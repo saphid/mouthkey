@@ -1,0 +1,13 @@
+.build/
+*.dmg
+*.zip
+*.onnx
+*.mp4
+*.npz
+*.wav
+*.jsonl
+*.p12
+*.p8
+.env*
+.DS_Store
+__pycache__/

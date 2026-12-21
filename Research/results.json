@@ -1,0 +1,1370 @@
+{
+  "selection": [
+    [
+      "off",
+      65
+    ],
+    [
+      0.5,
+      65
+    ],
+    [
+      0.25,
+      65
+    ],
+    [
+      0.1,
+      62
+    ],
+    [
+      0.05,
+      64
+    ],
+    [
+      0.02,
+      64
+    ],
+    [
+      0.01,
+      64
+    ],
+    [
+      0,
+      64
+    ]
+  ],
+  "nDev": 27,
+  "nTest": 79,
+  "clean": {
+    "margin": 0.1,
+    "clips": 79,
+    "speakers": 28,
+    "better": 1,
+    "worse": 1,
+    "tied": 77,
+    "edits": {
+      "words": 855,
+      "base": 65,
+      "small": 21,
+      "greedy": 22,
+      "vote": 18,
+      "visual": 182,
+      "match": 22,
+      "mismatch": 20,
+      "best": 15
+    },
+    "interval": [
+      -0.335946248600224,
+      0.6864988558352403
+    ],
+    "perSpeaker": [
+      {
+        "words": 20,
+        "base": 0,
+        "small": 1,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 9,
+        "match": 1,
+        "mismatch": 1,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 10,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 41,
+        "base": 1,
+        "small": 3,
+        "greedy": 1,
+        "vote": 1,
+        "visual": 9,
+        "match": 3,
+        "mismatch": 3,
+        "best": 1
+      },
+      {
+        "words": 13,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 55,
+        "base": 2,
+        "small": 2,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 5,
+        "match": 2,
+        "mismatch": 2,
+        "best": 2
+      },
+      {
+        "words": 30,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 0,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 30,
+        "base": 1,
+        "small": 0,
+        "greedy": 1,
+        "vote": 1,
+        "visual": 7,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 29,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 8,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 33,
+        "base": 3,
+        "small": 3,
+        "greedy": 3,
+        "vote": 3,
+        "visual": 9,
+        "match": 3,
+        "mismatch": 3,
+        "best": 3
+      },
+      {
+        "words": 34,
+        "base": 2,
+        "small": 0,
+        "greedy": 3,
+        "vote": 1,
+        "visual": 11,
+        "match": 2,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 41,
+        "base": 1,
+        "small": 1,
+        "greedy": 1,
+        "vote": 1,
+        "visual": 11,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 55,
+        "base": 0,
+        "small": 2,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 7,
+        "match": 2,
+        "mismatch": 2,
+        "best": 0
+      },
+      {
+        "words": 10,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 4,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 26,
+        "base": 45,
+        "small": 0,
+        "greedy": 1,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 31,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 5,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 20,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 46,
+        "base": 1,
+        "small": 1,
+        "greedy": 2,
+        "vote": 1,
+        "visual": 8,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 30,
+        "base": 2,
+        "small": 2,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 2,
+        "best": 2
+      },
+      {
+        "words": 27,
+        "base": 2,
+        "small": 1,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 10,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 16,
+        "base": 1,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 10,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 26,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 3,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 31,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 30,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 6,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 23,
+        "base": 0,
+        "small": 1,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 3,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 20,
+        "base": 4,
+        "small": 4,
+        "greedy": 4,
+        "vote": 4,
+        "visual": 13,
+        "match": 4,
+        "mismatch": 4,
+        "best": 4
+      },
+      {
+        "words": 28,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 11,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 40,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 11,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      }
+    ]
+  },
+  "noise": {
+    "margin": 0.1,
+    "clips": 79,
+    "speakers": 28,
+    "better": 4,
+    "worse": 0,
+    "tied": 75,
+    "edits": {
+      "words": 855,
+      "base": 264,
+      "small": 160,
+      "greedy": 288,
+      "vote": 212,
+      "visual": 182,
+      "match": 147,
+      "mismatch": 192,
+      "best": 143
+    },
+    "interval": [
+      -3.2017075773746,
+      -0.24301336573511542
+    ],
+    "perSpeaker": [
+      {
+        "words": 20,
+        "base": 6,
+        "small": 0,
+        "greedy": 5,
+        "vote": 0,
+        "visual": 9,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 13,
+        "small": 13,
+        "greedy": 13,
+        "vote": 13,
+        "visual": 10,
+        "match": 13,
+        "mismatch": 13,
+        "best": 12
+      },
+      {
+        "words": 41,
+        "base": 14,
+        "small": 6,
+        "greedy": 14,
+        "vote": 7,
+        "visual": 9,
+        "match": 6,
+        "mismatch": 6,
+        "best": 6
+      },
+      {
+        "words": 13,
+        "base": 5,
+        "small": 4,
+        "greedy": 8,
+        "vote": 4,
+        "visual": 2,
+        "match": 4,
+        "mismatch": 5,
+        "best": 4
+      },
+      {
+        "words": 55,
+        "base": 5,
+        "small": 5,
+        "greedy": 6,
+        "vote": 5,
+        "visual": 5,
+        "match": 5,
+        "mismatch": 5,
+        "best": 5
+      },
+      {
+        "words": 30,
+        "base": 1,
+        "small": 1,
+        "greedy": 5,
+        "vote": 1,
+        "visual": 0,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 30,
+        "base": 9,
+        "small": 0,
+        "greedy": 9,
+        "vote": 9,
+        "visual": 7,
+        "match": 0,
+        "mismatch": 4,
+        "best": 0
+      },
+      {
+        "words": 29,
+        "base": 16,
+        "small": 4,
+        "greedy": 19,
+        "vote": 10,
+        "visual": 8,
+        "match": 4,
+        "mismatch": 9,
+        "best": 4
+      },
+      {
+        "words": 33,
+        "base": 8,
+        "small": 7,
+        "greedy": 7,
+        "vote": 9,
+        "visual": 9,
+        "match": 7,
+        "mismatch": 7,
+        "best": 5
+      },
+      {
+        "words": 34,
+        "base": 16,
+        "small": 15,
+        "greedy": 14,
+        "vote": 16,
+        "visual": 11,
+        "match": 11,
+        "mismatch": 16,
+        "best": 11
+      },
+      {
+        "words": 41,
+        "base": 7,
+        "small": 4,
+        "greedy": 4,
+        "vote": 4,
+        "visual": 11,
+        "match": 4,
+        "mismatch": 4,
+        "best": 4
+      },
+      {
+        "words": 55,
+        "base": 12,
+        "small": 4,
+        "greedy": 11,
+        "vote": 4,
+        "visual": 7,
+        "match": 4,
+        "mismatch": 4,
+        "best": 4
+      },
+      {
+        "words": 10,
+        "base": 2,
+        "small": 0,
+        "greedy": 4,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 2,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 3,
+        "small": 0,
+        "greedy": 3,
+        "vote": 3,
+        "visual": 4,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 26,
+        "base": 5,
+        "small": 3,
+        "greedy": 10,
+        "vote": 3,
+        "visual": 2,
+        "match": 3,
+        "mismatch": 10,
+        "best": 3
+      },
+      {
+        "words": 31,
+        "base": 3,
+        "small": 1,
+        "greedy": 4,
+        "vote": 3,
+        "visual": 5,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 20,
+        "base": 2,
+        "small": 1,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 2,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 46,
+        "base": 16,
+        "small": 9,
+        "greedy": 22,
+        "vote": 12,
+        "visual": 8,
+        "match": 9,
+        "mismatch": 11,
+        "best": 9
+      },
+      {
+        "words": 30,
+        "base": 10,
+        "small": 2,
+        "greedy": 9,
+        "vote": 6,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 2,
+        "best": 2
+      },
+      {
+        "words": 27,
+        "base": 16,
+        "small": 15,
+        "greedy": 16,
+        "vote": 16,
+        "visual": 10,
+        "match": 15,
+        "mismatch": 15,
+        "best": 15
+      },
+      {
+        "words": 16,
+        "base": 20,
+        "small": 12,
+        "greedy": 15,
+        "vote": 15,
+        "visual": 10,
+        "match": 10,
+        "mismatch": 13,
+        "best": 10
+      },
+      {
+        "words": 26,
+        "base": 10,
+        "small": 12,
+        "greedy": 15,
+        "vote": 12,
+        "visual": 3,
+        "match": 8,
+        "mismatch": 13,
+        "best": 8
+      },
+      {
+        "words": 31,
+        "base": 3,
+        "small": 2,
+        "greedy": 5,
+        "vote": 2,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 2,
+        "best": 2
+      },
+      {
+        "words": 30,
+        "base": 7,
+        "small": 3,
+        "greedy": 10,
+        "vote": 7,
+        "visual": 6,
+        "match": 3,
+        "mismatch": 3,
+        "best": 3
+      },
+      {
+        "words": 23,
+        "base": 9,
+        "small": 5,
+        "greedy": 11,
+        "vote": 4,
+        "visual": 3,
+        "match": 5,
+        "mismatch": 10,
+        "best": 4
+      },
+      {
+        "words": 20,
+        "base": 14,
+        "small": 5,
+        "greedy": 12,
+        "vote": 12,
+        "visual": 13,
+        "match": 5,
+        "mismatch": 5,
+        "best": 5
+      },
+      {
+        "words": 28,
+        "base": 23,
+        "small": 25,
+        "greedy": 23,
+        "vote": 25,
+        "visual": 11,
+        "match": 22,
+        "mismatch": 22,
+        "best": 22
+      },
+      {
+        "words": 40,
+        "base": 9,
+        "small": 2,
+        "greedy": 12,
+        "vote": 8,
+        "visual": 11,
+        "match": 2,
+        "mismatch": 8,
+        "best": 2
+      }
+    ]
+  },
+  "alwaysClean": {
+    "margin": 0,
+    "clips": 79,
+    "speakers": 28,
+    "better": 2,
+    "worse": 1,
+    "tied": 76,
+    "edits": {
+      "words": 855,
+      "base": 65,
+      "small": 21,
+      "greedy": 22,
+      "vote": 18,
+      "visual": 182,
+      "match": 20,
+      "mismatch": 25,
+      "best": 15
+    },
+    "interval": [
+      -0.813953488372093,
+      0.573394495412844
+    ],
+    "perSpeaker": [
+      {
+        "words": 20,
+        "base": 0,
+        "small": 1,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 9,
+        "match": 1,
+        "mismatch": 1,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 10,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 41,
+        "base": 1,
+        "small": 3,
+        "greedy": 1,
+        "vote": 1,
+        "visual": 9,
+        "match": 1,
+        "mismatch": 3,
+        "best": 1
+      },
+      {
+        "words": 13,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 55,
+        "base": 2,
+        "small": 2,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 5,
+        "match": 2,
+        "mismatch": 2,
+        "best": 2
+      },
+      {
+        "words": 30,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 0,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 30,
+        "base": 1,
+        "small": 0,
+        "greedy": 1,
+        "vote": 1,
+        "visual": 7,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 29,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 8,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 33,
+        "base": 3,
+        "small": 3,
+        "greedy": 3,
+        "vote": 3,
+        "visual": 9,
+        "match": 3,
+        "mismatch": 3,
+        "best": 3
+      },
+      {
+        "words": 34,
+        "base": 2,
+        "small": 0,
+        "greedy": 3,
+        "vote": 1,
+        "visual": 11,
+        "match": 2,
+        "mismatch": 3,
+        "best": 0
+      },
+      {
+        "words": 41,
+        "base": 1,
+        "small": 1,
+        "greedy": 1,
+        "vote": 1,
+        "visual": 11,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 55,
+        "base": 0,
+        "small": 2,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 7,
+        "match": 2,
+        "mismatch": 2,
+        "best": 0
+      },
+      {
+        "words": 10,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 4,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 26,
+        "base": 45,
+        "small": 0,
+        "greedy": 1,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 31,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 5,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 20,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 46,
+        "base": 1,
+        "small": 1,
+        "greedy": 2,
+        "vote": 1,
+        "visual": 8,
+        "match": 1,
+        "mismatch": 2,
+        "best": 1
+      },
+      {
+        "words": 30,
+        "base": 2,
+        "small": 2,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 2,
+        "best": 2
+      },
+      {
+        "words": 27,
+        "base": 2,
+        "small": 1,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 10,
+        "match": 1,
+        "mismatch": 2,
+        "best": 1
+      },
+      {
+        "words": 16,
+        "base": 1,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 10,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 26,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 3,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 31,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 2,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 30,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 6,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 23,
+        "base": 0,
+        "small": 1,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 3,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 20,
+        "base": 4,
+        "small": 4,
+        "greedy": 4,
+        "vote": 4,
+        "visual": 13,
+        "match": 4,
+        "mismatch": 4,
+        "best": 4
+      },
+      {
+        "words": 28,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 11,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 40,
+        "base": 0,
+        "small": 0,
+        "greedy": 0,
+        "vote": 0,
+        "visual": 11,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      }
+    ]
+  },
+  "alwaysNoise": {
+    "margin": 0,
+    "clips": 79,
+    "speakers": 28,
+    "better": 5,
+    "worse": 3,
+    "tied": 71,
+    "edits": {
+      "words": 855,
+      "base": 264,
+      "small": 160,
+      "greedy": 288,
+      "vote": 212,
+      "visual": 182,
+      "match": 150,
+      "mismatch": 223,
+      "best": 143
+    },
+    "interval": [
+      -2.751196172248804,
+      0.12484394506866417
+    ],
+    "perSpeaker": [
+      {
+        "words": 20,
+        "base": 6,
+        "small": 0,
+        "greedy": 5,
+        "vote": 0,
+        "visual": 9,
+        "match": 0,
+        "mismatch": 0,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 13,
+        "small": 13,
+        "greedy": 13,
+        "vote": 13,
+        "visual": 10,
+        "match": 13,
+        "mismatch": 12,
+        "best": 12
+      },
+      {
+        "words": 41,
+        "base": 14,
+        "small": 6,
+        "greedy": 14,
+        "vote": 7,
+        "visual": 9,
+        "match": 6,
+        "mismatch": 14,
+        "best": 6
+      },
+      {
+        "words": 13,
+        "base": 5,
+        "small": 4,
+        "greedy": 8,
+        "vote": 4,
+        "visual": 2,
+        "match": 4,
+        "mismatch": 5,
+        "best": 4
+      },
+      {
+        "words": 55,
+        "base": 5,
+        "small": 5,
+        "greedy": 6,
+        "vote": 5,
+        "visual": 5,
+        "match": 5,
+        "mismatch": 5,
+        "best": 5
+      },
+      {
+        "words": 30,
+        "base": 1,
+        "small": 1,
+        "greedy": 5,
+        "vote": 1,
+        "visual": 0,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 30,
+        "base": 9,
+        "small": 0,
+        "greedy": 9,
+        "vote": 9,
+        "visual": 7,
+        "match": 0,
+        "mismatch": 6,
+        "best": 0
+      },
+      {
+        "words": 29,
+        "base": 16,
+        "small": 4,
+        "greedy": 19,
+        "vote": 10,
+        "visual": 8,
+        "match": 4,
+        "mismatch": 10,
+        "best": 4
+      },
+      {
+        "words": 33,
+        "base": 8,
+        "small": 7,
+        "greedy": 7,
+        "vote": 9,
+        "visual": 9,
+        "match": 5,
+        "mismatch": 7,
+        "best": 5
+      },
+      {
+        "words": 34,
+        "base": 16,
+        "small": 15,
+        "greedy": 14,
+        "vote": 16,
+        "visual": 11,
+        "match": 13,
+        "mismatch": 16,
+        "best": 11
+      },
+      {
+        "words": 41,
+        "base": 7,
+        "small": 4,
+        "greedy": 4,
+        "vote": 4,
+        "visual": 11,
+        "match": 4,
+        "mismatch": 4,
+        "best": 4
+      },
+      {
+        "words": 55,
+        "base": 12,
+        "small": 4,
+        "greedy": 11,
+        "vote": 4,
+        "visual": 7,
+        "match": 4,
+        "mismatch": 10,
+        "best": 4
+      },
+      {
+        "words": 10,
+        "base": 2,
+        "small": 0,
+        "greedy": 4,
+        "vote": 0,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 2,
+        "best": 0
+      },
+      {
+        "words": 35,
+        "base": 3,
+        "small": 0,
+        "greedy": 3,
+        "vote": 3,
+        "visual": 4,
+        "match": 0,
+        "mismatch": 3,
+        "best": 0
+      },
+      {
+        "words": 26,
+        "base": 5,
+        "small": 3,
+        "greedy": 10,
+        "vote": 3,
+        "visual": 2,
+        "match": 3,
+        "mismatch": 10,
+        "best": 3
+      },
+      {
+        "words": 31,
+        "base": 3,
+        "small": 1,
+        "greedy": 4,
+        "vote": 3,
+        "visual": 5,
+        "match": 1,
+        "mismatch": 1,
+        "best": 1
+      },
+      {
+        "words": 20,
+        "base": 2,
+        "small": 1,
+        "greedy": 2,
+        "vote": 2,
+        "visual": 2,
+        "match": 1,
+        "mismatch": 2,
+        "best": 1
+      },
+      {
+        "words": 46,
+        "base": 16,
+        "small": 9,
+        "greedy": 22,
+        "vote": 12,
+        "visual": 8,
+        "match": 10,
+        "mismatch": 11,
+        "best": 9
+      },
+      {
+        "words": 30,
+        "base": 10,
+        "small": 2,
+        "greedy": 9,
+        "vote": 6,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 5,
+        "best": 2
+      },
+      {
+        "words": 27,
+        "base": 16,
+        "small": 15,
+        "greedy": 16,
+        "vote": 16,
+        "visual": 10,
+        "match": 15,
+        "mismatch": 15,
+        "best": 15
+      },
+      {
+        "words": 16,
+        "base": 20,
+        "small": 12,
+        "greedy": 15,
+        "vote": 15,
+        "visual": 10,
+        "match": 10,
+        "mismatch": 13,
+        "best": 10
+      },
+      {
+        "words": 26,
+        "base": 10,
+        "small": 12,
+        "greedy": 15,
+        "vote": 12,
+        "visual": 3,
+        "match": 8,
+        "mismatch": 13,
+        "best": 8
+      },
+      {
+        "words": 31,
+        "base": 3,
+        "small": 2,
+        "greedy": 5,
+        "vote": 2,
+        "visual": 2,
+        "match": 2,
+        "mismatch": 3,
+        "best": 2
+      },
+      {
+        "words": 30,
+        "base": 7,
+        "small": 3,
+        "greedy": 10,
+        "vote": 7,
+        "visual": 6,
+        "match": 3,
+        "mismatch": 10,
+        "best": 3
+      },
+      {
+        "words": 23,
+        "base": 9,
+        "small": 5,
+        "greedy": 11,
+        "vote": 4,
+        "visual": 3,
+        "match": 5,
+        "mismatch": 10,
+        "best": 4
+      },
+      {
+        "words": 20,
+        "base": 14,
+        "small": 5,
+        "greedy": 12,
+        "vote": 12,
+        "visual": 13,
+        "match": 5,
+        "mismatch": 5,
+        "best": 5
+      },
+      {
+        "words": 28,
+        "base": 23,
+        "small": 25,
+        "greedy": 23,
+        "vote": 25,
+        "visual": 11,
+        "match": 22,
+        "mismatch": 22,
+        "best": 22
+      },
+      {
+        "words": 40,
+        "base": 9,
+        "small": 2,
+        "greedy": 12,
+        "vote": 8,
+        "visual": 11,
+        "match": 2,
+        "mismatch": 8,
+        "best": 2
+      }
+    ]
+  }
+}
