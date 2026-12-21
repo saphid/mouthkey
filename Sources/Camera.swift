@@ -6,6 +6,34 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private let queue=DispatchQueue(label:"MouthKey.camera",qos:.userInitiated)
     private let session=AVCaptureSession()
     private let cropper=Cropper()
+    private let deviceID:String
+    private var observers=[NSObjectProtocol]()
+    private var watchdog:DispatchSourceTimer?
+    private var lastArrival=DispatchTime.now()
+    init(deviceID:String="") { self.deviceID=deviceID }
+    private func monitorSession() {
+        for name in [AVCaptureSession.runtimeErrorNotification,AVCaptureSession.wasInterruptedNotification] {
+            observers.append(NotificationCenter.default.addObserver(forName:name,object:session,queue:nil) { [weak self] _ in
+                self?.interrupt()
+            })
+        }
+        let timer=DispatchSource.makeTimerSource(queue:queue)
+        timer.schedule(deadline:.now()+2,repeating:0.5)
+        timer.setEventHandler { [weak self] in
+            guard let self, !self.stopped else {return}
+            if DispatchTime.now().uptimeNanoseconds-lastArrival.uptimeNanoseconds>2_000_000_000 {
+                self.close(.failure(Failure("Camera stopped sending frames. Check the connection and retry.")))
+            }
+        }
+        lastArrival = .now()
+        watchdog=timer
+        timer.resume()
+    }
+    private func interrupt() {
+        queue.async { [weak self] in
+            self?.close(.failure(Failure("Camera interrupted. Take discarded. Please try again.")))
+        }
+    }
     private var clip=Clip()
     private var last:Double?
     private var stopped=false
@@ -19,20 +47,25 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         queue.async { [self] in
             guard !stopped else { return }
             do {
-                guard let device=AVCaptureDevice.default(for:.video) else {
-                    throw Failure("No camera found. Connect a camera and retry.")
+                guard let device = deviceID.isEmpty ? AVCaptureDevice.default(for:.video)
+                    : AVCaptureDevice(uniqueID:deviceID), device.hasMediaType(.video) else {
+                    throw Failure("Camera unavailable. Choose another camera or reconnect it.")
                 }
                 let input=try AVCaptureDeviceInput(device:device)
                 let out=AVCaptureVideoDataOutput()
                 out.alwaysDiscardsLateVideoFrames=true
-                out.videoSettings=[kCVPixelBufferPixelFormatTypeKey as String:
-                                    kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
-                out.setSampleBufferDelegate(self,queue:queue)
                 guard session.canAddInput(input) else {throw Failure("Cannot use this camera.")}
                 session.addInput(input)
                 if session.canSetSessionPreset(.vga640x480) {session.sessionPreset = .vga640x480}
                 guard session.canAddOutput(out) else {throw Failure("No compatible video output.")}
                 session.addOutput(out)
+                let formats=[kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+                             kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,kCVPixelFormatType_32BGRA]
+                guard let format=formats.first(where:out.availableVideoPixelFormatTypes.contains)
+                    else {throw Failure("Unsupported camera format. Choose another camera.")}
+                out.videoSettings=[kCVPixelBufferPixelFormatTypeKey as String:format]
+                out.setSampleBufferDelegate(self,queue:queue)
+                monitorSession()
                 session.startRunning()
                 guard session.isRunning else {throw Failure("Camera unavailable. Close other camera apps and retry.")}
                 queue.asyncAfter(deadline:.now()+8) { [weak self] in
@@ -57,6 +90,10 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private func close(_ result:Result<[Float],Error>) {
         guard !stopped else {return}
         stopped=true
+        watchdog?.cancel()
+        watchdog=nil
+        for token in observers { NotificationCenter.default.removeObserver(token) }
+        observers.removeAll()
         if session.isRunning {session.stopRunning()}
         session.outputs.compactMap{$0 as? AVCaptureVideoDataOutput}.forEach {
             $0.setSampleBufferDelegate(nil,queue:nil)
@@ -68,8 +105,14 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
                        from connection:AVCaptureConnection) {
         guard !stopped,let image=CMSampleBufferGetImageBuffer(sample) else {return}
         let t=CMSampleBufferGetPresentationTimeStamp(sample).seconds
+        lastArrival = .now()
+        process(image,at:t)
+    }
+    private func process(_ image:CVPixelBuffer,at t:Double) {
+        guard !stopped else {return}
         guard t.isFinite else {return}
-        if let last, t-last<0.026 {return}
+        if let last,t<last { interrupt();return }
+        if let last,t-last<0.026 {return}
         last=t
         do {
             let crop=try cropper.extract(image)
@@ -103,4 +146,10 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             }
         } catch { queue.async { self.close(.failure(error)) } }
     }
+
+    #if UI_TEST
+    func simulate(_ pixel:CVPixelBuffer,at time:Double) {
+        queue.sync {process(pixel,at:time)}
+    }
+    #endif
 }

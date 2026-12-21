@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import AVFoundation
+import Carbon
 
 enum Phase:Equatable {
     case setup, loading, ready, starting, recording, finishing
@@ -15,17 +16,37 @@ enum Phase:Equatable {
     @Published var elapsed:Double=0
     @Published var thumbnail:CGImage?
     @Published var hotKeyAvailable=true
-    @Published var paste=UserDefaults.standard.bool(forKey:"insert") {
-        didSet {UserDefaults.standard.set(paste,forKey:"insert")}
+    @Published var shortcut=Shortcut(rawValue: UserDefaults.standard.string(forKey:"shortcut") ?? "") ?? .standard {
+        didSet {
+            UserDefaults.standard.set(shortcut.rawValue,forKey:"shortcut")
+            registerShortcut()
+        }
     }
+    @Published var mode=DeliveryMode.preferred {
+        didSet {UserDefaults.standard.set(mode.rawValue,forKey:"delivery")}
+    }
+    @Published var cameraID=UserDefaults.standard.string(forKey:"videoDevice") ?? "" {
+        didSet {UserDefaults.standard.set(cameraID,forKey:"videoDevice")}
+    }
+    @Published var devices:[AVCaptureDevice]=[]
+    @Published var denied=false
+    private var delivery:Delivery?
+    var registerShortcut:()->Void={}
+    func refreshDevices() {
+        let permission=AVCaptureDevice.authorizationStatus(for:.video)
+        denied = permission == .denied || permission == .restricted
+        guard permission == .authorized else {return}
+        devices=AVCaptureDevice.DiscoverySession(deviceTypes:[.builtInWideAngleCamera,.external,.continuityCamera],
+            mediaType:.video,position:.unspecified).devices
+    }
+    func showReview() {hud(false);show()}
     @Published var trusted=AXIsProcessTrusted()
     @Published var downloading=false
+    @Published var repairing=false
     private let inference=DispatchQueue(label:"MouthKey.model",qos:.userInitiated)
     private var reader:Reader?
     private var capture:Camera?
-    private var destination:Destination?
     private var invokedByKey=false
-    private var wantsPaste=false
     private var generation=0
     private var installTask:Task<Void,Never>?
     var show:()->Void={}
@@ -49,6 +70,7 @@ enum Phase:Equatable {
                 let model=try await Task.detached {try Reader()}.value
                 try Task.checkCancellation()
                 DispatchQueue.main.async { [weak self] in
+                    self?.refreshDevices()
                     self?.reader=model
                     self?.phase = .ready
                     self?.message="Ready. Try a short, clearly mouthed phrase."
@@ -57,6 +79,7 @@ enum Phase:Equatable {
                 let description=Task.isCancelled ? "Download cancelled." : error.localizedDescription
                 DispatchQueue.main.async { [weak self] in
                     self?.message=description
+                    self?.repairing=ModelFiles.installed
                     self?.phase = .setup
                 }
             }
@@ -73,13 +96,17 @@ enum Phase:Equatable {
             message="Finishing…"
             capture?.finish()
         case .ready:
+            if fromKey && IsSecureEventInputEnabled() {
+                message="Leave the secure field before dictating."
+                showReview()
+                return
+            }
             generation+=1
             elapsed=0
             let token=generation
             invokedByKey=fromKey
             trusted=AXIsProcessTrusted()
-            wantsPaste=fromKey && paste
-            destination=wantsPaste ? Destination.current() : nil
+            delivery=Delivery.begin(fromKey ? mode : .review)
             phase = .starting
             preview=""
             message="Starting camera…"
@@ -88,6 +115,7 @@ enum Phase:Equatable {
             AVCaptureDevice.requestAccess(for:.video) { [weak self] allowed in
                 DispatchQueue.main.async { [weak self] in
                     guard let self,token==self.generation else {return}
+                    self.refreshDevices()
                     guard allowed else {
                         self.end("Allow Camera access for MouthKey in System Settings, then try again.",failed:true)
                         return
@@ -97,13 +125,26 @@ enum Phase:Equatable {
             }
         }
     }
+    #if UI_TEST
+    private var testMode=false
+    func simulate(_ engine:Reader, delivery testDelivery:Delivery) -> Camera {
+        testMode=true
+        generation+=1
+        reader=engine
+        invokedByKey=true
+        delivery=testDelivery
+        phase = .starting
+        startCamera(generation)
+        return capture!
+    }
+    #endif
     func cancel() {
         guard busy else {return}
         capture?.finish(cancel:true)
         end("Cancelled. No text sent.")
     }
     private func startCamera(_ token:Int) {
-        let camera=Camera()
+        let camera=Camera(deviceID:cameraID)
         capture=camera
         camera.thumb={ [weak self] image in
             guard let self,token==self.generation else {return}
@@ -139,17 +180,19 @@ enum Phase:Equatable {
                     case .success(let s):
                         if s.isEmpty {self.end("No words detected. Try a longer phrase.",failed:true);return}
                         self.text=s
-                        if self.wantsPaste && self.destination?.insert(s)==true {
-                            self.end("Inserted into the original text field.")
-                        } else if self.invokedByKey {
-                            let ok=self.copy()
-                            self.end(ok ? "Copied. Press ⌘V to paste." : "Copy failed. Review the transcript.",failed:!ok)
-                        } else {self.end("Review your text, then copy it.")}
+                        let action=self.delivery?.deliver(s,secure:IsSecureEventInputEnabled()) ?? .review
+                        self.end(action.message)
+                        if self.invokedByKey && action != .copied && action != .inserted {
+                            self.showReview()
+                        }
                     case .failure(let error): self.end(error.localizedDescription,failed:true)
                     }
                 }
             }
         }
+        #if UI_TEST
+        if testMode {return}
+        #endif
         camera.start()
     }
     private func end(_ note:String,failed:Bool=false) {
@@ -157,7 +200,7 @@ enum Phase:Equatable {
         let token=generation
         capture=nil
         thumbnail=nil
-        destination=nil
+        delivery=nil
         message=note
         phase = .ready
         recordingChanged(false)
@@ -166,8 +209,9 @@ enum Phase:Equatable {
             DispatchQueue.main.asyncAfter(deadline:.now()+3.5) { [weak self] in
                 guard let self,self.generation==token else {return}
                 self.hud(false)
+                self.preview=""
             }
-            if failed {show()}
+            if failed {showReview()}
         } else { hud(false) }
     }
     @discardableResult func copy() -> Bool {
@@ -202,6 +246,13 @@ struct Brand:View {
 
 struct WindowContent:View {
     @ObservedObject var c:Controller
+    var instructions:String {
+        switch c.mode {
+        case .review:return "After each shortcut take, review and edit the text here. Your clipboard stays untouched."
+        case .copy:return "Press the shortcut to start, then again to copy. Use ⌘V in any field that accepts paste."
+        case .insert:return "Insert at your original cursor in supported fields. If the target changes or insertion fails, use ⌘V after copying."
+        }
+    }
     var body:some View {
         VStack(alignment:.leading,spacing:18) {
             Brand()
@@ -225,7 +276,7 @@ struct WindowContent:View {
                         } else { HStack {ProgressView().controlSize(.small);Text(c.message)} }
                     } else {
                         if !c.message.isEmpty {Text(c.message).foregroundStyle(.red).textSelection(.enabled)}
-                        Button("Accept terms and download model"){c.load(download:true)}
+                        Button(c.repairing ? "Repair model download" : "Accept terms and download model"){c.load(download:true)}
                             .controlSize(.large).buttonStyle(.borderedProminent)
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading)
@@ -237,7 +288,7 @@ struct WindowContent:View {
                     if c.busy {
                         Text(String(format:"%.1f / 18 s",c.elapsed)).monospacedDigit()
                     } else if c.hotKeyAvailable {
-                        Text("⌥ ⇧ Space").font(.system(size:14,weight:.medium,design:.rounded))
+                        Text(c.shortcut.rawValue).accessibilityLabel(c.shortcut.voiceLabel).font(.system(size:14,weight:.medium,design:.rounded))
                             .padding(.horizontal,9).padding(.vertical,4).background(.quaternary,in:RoundedRectangle(cornerRadius:6))
                     } else {Text("Shortcut in use. Use the button.").foregroundStyle(.orange)}
                 }
@@ -280,20 +331,37 @@ struct WindowContent:View {
                 if !c.busy {Text(c.message).foregroundStyle(.secondary).font(.callout).textSelection(.enabled)}
                 Divider()
                 VStack(alignment:.leading,spacing:7) {
-                    Toggle("Insert directly when I use the shortcut",isOn:$c.paste).disabled(c.busy)
-                    Text(c.paste ?
-                         "The shortcut tries the original text field first. If it can’t insert safely, the result is copied instead." :
-                         "Press Option + Shift + Space in any app to start. Press it again to copy the result. Escape cancels.")
-                        .font(.callout).foregroundStyle(.secondary)
-                    if c.paste && !c.trusted {
+                    Picker("Shortcut action",selection:$c.mode) {
+                        ForEach(DeliveryMode.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.segmented).disabled(c.busy)
+                    Text(instructions).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal:false,vertical:true)
+                    if c.mode == .insert && !c.trusted {
                         Button("Allow Accessibility…") {
                             let key=kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
                             c.trusted=AXIsProcessTrustedWithOptions([key:true] as CFDictionary)
                             if !c.trusted {c.settings("Accessibility")}
                         }
                     }
-                    if AVCaptureDevice.authorizationStatus(for:.video) == .denied {
+                    if c.denied {
                         Button("Open Camera settings"){c.settings("Camera")}
+                    }
+                    HStack {
+                        Picker("Keys",selection:$c.shortcut) {
+                            ForEach(Shortcut.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                        }
+                        if !c.hotKeyAvailable {Button("Retry"){c.registerShortcut()}}
+                        Picker("Camera",selection:$c.cameraID) {
+                            Text("System default").tag("")
+                            if !c.cameraID.isEmpty && !c.devices.contains(where:{$0.uniqueID==c.cameraID}) {
+                                Text("Unavailable").tag(c.cameraID)
+                            }
+                            ForEach(c.devices,id:\.uniqueID) { Text($0.localizedName).tag($0.uniqueID) }
+                        }
+                    }.controlSize(.small).disabled(c.busy)
+                    if !c.busy {
+                        Text("18 seconds per take. Press Escape to cancel. Check the words before sending.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -304,8 +372,15 @@ struct WindowContent:View {
                 Button("Quit"){NSApp.terminate(nil)}.buttonStyle(.plain).foregroundStyle(.secondary)
             }.font(.callout)
         }.padding(24).frame(width:460).fixedSize(horizontal:false,vertical:true)
+        .onReceive(NotificationCenter.default.publisher(for:AVCaptureDevice.wasConnectedNotification)) { _ in
+            c.refreshDevices()
+        }
+        .onReceive(NotificationCenter.default.publisher(for:AVCaptureDevice.wasDisconnectedNotification)) { _ in
+            c.refreshDevices()
+        }
         .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)) { _ in
             c.trusted=AXIsProcessTrusted()
+            c.refreshDevices()
         }
     }
 }
@@ -323,7 +398,17 @@ struct HUD:View {
                     Button("Cancel"){c.cancel()}.controlSize(.small)
                 }
             }
-            if !c.preview.isEmpty {Text(c.preview).lineLimit(3).truncationMode(.head).font(.system(size:15))}
+            HStack {
+                if c.busy,let image=c.thumbnail {
+                    Image(decorative:image,scale:1).resizable().scaledToFill()
+                        .frame(width:66,height:42).clipShape(RoundedRectangle(cornerRadius:8))
+                }
+                if !c.preview.isEmpty {
+                    Text(c.preview).lineLimit(3).truncationMode(.head).font(.system(size:15))
+                } else if c.busy {
+                    Text(c.shortcut.rawValue+" to stop · Esc to cancel").foregroundStyle(.secondary)
+                }
+            }
             if c.busy {ProgressView(value:c.elapsed,total:18).tint(.teal)}
         }.padding(14).frame(width:424).background(.regularMaterial,in:RoundedRectangle(cornerRadius:14))
     }
@@ -370,7 +455,12 @@ struct HUD:View {
         keys=HotKeys { [weak self] id in
             if id==1 {self?.c.toggle(fromKey:true)} else {self?.c.cancel()}
         }
-        c.hotKeyAvailable=keys.enable()
+        c.registerShortcut={ [weak self] in
+            guard let self else {return}
+            c.hotKeyAvailable=keys.enable(c.shortcut)
+            bar.button?.toolTip=c.hotKeyAvailable ? "MouthKey · "+c.shortcut.voiceLabel : "MouthKey"
+        }
+        c.registerShortcut()
         c.show={ [weak self] in self?.open() }
         c.hud={ [weak self] visible in
             guard let self else {return}
@@ -398,7 +488,10 @@ struct HUD:View {
 @main struct Main {
     @MainActor static func main() {
         #if UI_TEST
-        do {try renderTests()} catch {print(error);exit(1)}
+        do {
+            try renderTests()
+            if CommandLine.arguments.count==3 {try integrationTests(CommandLine.arguments)}
+        } catch {print(error);exit(1)}
         return
         #else
         let args=CommandLine.arguments

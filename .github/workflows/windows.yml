@@ -17,11 +17,15 @@ jobs:
       - name: Install the desktop dependencies
         run: |
           python -m pip install --only-binary=:all: numpy==1.26.4 opencv-contrib-python==4.11.0.86 mediapipe==0.10.21 onnxruntime==1.23.2 pyinstaller==6.16.0
+      - name: Check download recovery
+        run: python Tests/install.py
       - name: Build and check frozen app
         run: |
           python MouthKey.py --self-test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python Scripts/windows.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import MouthKey as app; app.install(app.DEFAULT,lambda _:None); assert all(app.valid(app.DEFAULT/f) for f in app.FILES)"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $process = Start-Process -FilePath "$PWD/dist/MouthKey/MouthKey.exe" -ArgumentList '--self-test' -PassThru
           if (-not $process.WaitForExit(75000)) { Stop-Process -Id $process.Id; throw 'Desktop smoke test timed out' }

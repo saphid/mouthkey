@@ -41,14 +41,25 @@ final class Cropper {
         return try sample(buffer,t)
     }
     func sample(_ buffer:CVPixelBuffer,_ t:Alignment) throws -> [Float] {
-        CVPixelBufferLockBaseAddress(buffer,.readOnly)
+        guard CVPixelBufferLockBaseAddress(buffer,.readOnly)==kCVReturnSuccess else {throw FrameError.missing}
         defer{ CVPixelBufferUnlockBaseAddress(buffer,.readOnly) }
-        guard CVPixelBufferGetPixelFormatType(buffer)==kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
-              let base=CVPixelBufferGetBaseAddressOfPlane(buffer,0) else {throw FrameError.missing}
+        let format=CVPixelBufferGetPixelFormatType(buffer)
+        let rgb=format==kCVPixelFormatType_32BGRA
+        let videoRange=format==kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        guard rgb || videoRange || format==kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+              let base=rgb ? CVPixelBufferGetBaseAddress(buffer) : CVPixelBufferGetBaseAddressOfPlane(buffer,0)
+            else {throw FrameError.missing}
         let src=base.assumingMemoryBound(to:UInt8.self)
-        let stride=CVPixelBufferGetBytesPerRowOfPlane(buffer,0)
-        let maxX=CVPixelBufferGetWidthOfPlane(buffer,0)-2, maxY=CVPixelBufferGetHeightOfPlane(buffer,0)-2
-        guard t.x>=0,t.y>=0,t.x<=Double(maxX),t.y<=Double(maxY) else {throw FrameError.edge}
+        let stride=rgb ? CVPixelBufferGetBytesPerRow(buffer) : CVPixelBufferGetBytesPerRowOfPlane(buffer,0)
+        let maxX=CVPixelBufferGetWidth(buffer)-2, maxY=CVPixelBufferGetHeight(buffer)-2
+        let step=rgb ? 4 : 1
+        func luma(_ i:Int)->Float {
+            if rgb {return Float(src[i])*0.114 + Float(src[i+1])*0.587 + Float(src[i+2])*0.299}
+            if videoRange {return max(0,min(255,(Float(src[i])-16)*255/219))}
+            return Float(src[i])
+        }
+        guard t.a.isFinite,t.b.isFinite,t.x>=0,t.y>=0,t.x<=Double(maxX),t.y<=Double(maxY)
+            else {throw FrameError.edge}
         var crop=[Float](repeating:0,count:88*88)
         for row in 0..<88 {
             let v=Double(row)-43.5
@@ -56,10 +67,10 @@ final class Cropper {
                 let u=Double(col)-43.5
                 let x=min(Double(maxX),max(0,t.x+t.a*u-t.b*v))
                 let y=min(Double(maxY),max(0,t.y+t.b*u+t.a*v))
-                let i=Int(y)*stride+Int(x)
+                let i=Int(y)*stride+Int(x)*step
                 let fx=Float(x-Double(Int(x))), fy=Float(y-Double(Int(y)))
-                let top=Float(src[i])*(1-fx)+Float(src[i+1])*fx
-                let bottom=Float(src[i+stride])*(1-fx)+Float(src[i+stride+1])*fx
+                let top=luma(i)*(1-fx)+luma(i+step)*fx
+                let bottom=luma(i+stride)*(1-fx)+luma(i+stride+step)*fx
                 crop[row*88+col]=((top*(1-fy)+bottom*fy)/255-0.421)/0.165
             }
         }
@@ -74,7 +85,8 @@ struct Clip {
     var lastTime:Double?
     var count:Int { frames.count/(88*88) }
     mutating func add(_ crop:[Float], at seconds:Double) throws {
-        if let prev=lastTime, seconds-prev>0.50 { throw Failure("Lost the face or camera. Please try again.") }
+        guard seconds.isFinite,crop.count==7744 else {throw Failure("Invalid video frame.")}
+        if let prev=lastTime, seconds<prev || seconds-prev>0.50 { throw Failure("Lost the face or camera. Please try again.") }
         if start==nil {start=seconds}
         lastTime=seconds
         let destination=min(Clip.limit,Int(((seconds-start!)*25).rounded())+1)
@@ -84,6 +96,8 @@ struct Clip {
 }
 
 func replay(_ path: URL, reader:Reader, start:Double=0, duration:Double=18) async throws -> (String,Int) {
+    guard start.isFinite,duration.isFinite,start>=0,(0.48...18).contains(duration)
+        else {throw Failure("Supply a valid start and 0.48 to 18 seconds of video.")}
     let asset=AVURLAsset(url:path)
     guard let track=try await asset.loadTracks(withMediaType:.video).first else {throw Failure("No video track.")}
     let source=try AVAssetReader(asset:asset)

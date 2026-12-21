@@ -21,6 +21,24 @@ enum ModelFiles {
         guard let bytes = try? Data(contentsOf: file, options: .mappedIfSafe) else { return false }
         return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == digest
     }
+    private static func fetch(_ session:URLSession,_ url:URL,_ watcher:ProgressDelegate)
+        async throws -> (URL,URLResponse) {
+        for attempt in 0...2 {
+            try Task.checkCancellation()
+            do {
+                let pair=try await session.download(from:url,delegate:watcher)
+                if let code=(pair.1 as? HTTPURLResponse)?.statusCode,
+                   (500...599).contains(code),attempt<2 {
+                    try? FileManager.default.removeItem(at:pair.0)
+                } else {return pair}
+            } catch let error as URLError {
+                let retryable:[URLError.Code]=[.timedOut,.networkConnectionLost,.cannotConnectToHost,.notConnectedToInternet]
+                if !retryable.contains(error.code) || attempt==2 {throw error}
+            }
+            try await Task.sleep(nanoseconds:UInt64(attempt+1)*1_000_000_000)
+        }
+        throw Failure("The model server did not respond.")
+    }
     static func install(at root: URL = folder, progress: @escaping (Double)->Void) async throws {
         let fm = FileManager.default
         try fm.createDirectory(at:root, withIntermediateDirectories:true)
@@ -31,12 +49,17 @@ enum ModelFiles {
         defer { session.invalidateAndCancel() }
         for (name,digest) in files {
             let dest = root.appendingPathComponent(name)
+            try Task.checkCancellation()
             if matches(dest,digest) { continue }
+            let values=try root.resourceValues(forKeys:[.volumeAvailableCapacityForImportantUsageKey])
+            if let space=values.volumeAvailableCapacityForImportantUsage,space<240_000_000 {
+                throw Failure("Free at least 240 MB, then try the download again.")
+            }
             let url = card.appendingPathComponent("resolve/\(revision)/\(name)")
             let watcher = ProgressDelegate { fraction in
                 if name.hasSuffix("onnx") { progress(fraction) }
             }
-            let (tmp,res) = try await session.download(from:url,delegate:watcher)
+            let (tmp,res) = try await fetch(session,url,watcher)
             defer { try? fm.removeItem(at:tmp) }
             try Task.checkCancellation()
             guard (res as? HTTPURLResponse)?.statusCode == 200,
@@ -57,6 +80,7 @@ final class ProgressDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
     func urlSession(_ session:URLSession,downloadTask:URLSessionDownloadTask,
                     didWriteData bytesWritten:Int64,totalBytesWritten:Int64,
                     totalBytesExpectedToWrite:Int64) {
+        guard totalBytesWritten<=204_000_000 else {downloadTask.cancel();return}
         update(min(1,Double(totalBytesWritten)/203357712))
     }
 }
