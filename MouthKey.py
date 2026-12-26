@@ -206,7 +206,7 @@ def transcribe(model, src, stop, cancel, emit, file=False):
                 if draft and draft.done():
                     emit("draft",draft.result())
                     draft = None
-                if n>=next_draft and not draft and not file:
+                if next_draft <= n < LIMIT and not draft and not file and not stop.is_set() and not cancel.is_set():
                     draft = pool.submit(model.read,take.crops.copy())
                     next_draft = n+30
             source.release()
