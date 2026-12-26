@@ -69,6 +69,8 @@ The Mac app locates eyes and lips with Apple Vision. The portable edition uses M
 
 ## Build and test
 
+With Python 3.11 or 3.12, run `python Tests/install.py` to check download cancellation, integrity, retry and reuse offline. This check and `python MouthKey.py --help` use only the standard library.
+
 On an Apple Silicon Mac with Xcode command line tools, run `Scripts/build.sh`. It fetches the pinned ONNX Runtime distribution, checks its SHA-256, and builds an ad hoc signed app in `.build/MouthKey.app`. For Developer ID releases, see [the packaging script](Scripts/notarize.sh). Signing credentials stay in the developer's keychain.
 
 After accepting the model terms, run the following commands in the project directory. Supply an upright video with a single consenting speaker to exercise the same tracking and decoding path. The last two arguments are the start and duration in seconds.

@@ -39,8 +39,13 @@ class InstallTest(unittest.TestCase):
         self.assertFalse(list(self.folder.iterdir()))
 
     def test_retry_and_reuse(self):
-        with patch("urllib.request.urlopen",side_effect=[TimeoutError(),Reply(b"fixture")]) as urlopen:
-            app.install(self.folder,print)
+        cancel=threading.Event()
+        with (
+            patch.object(cancel,"wait",return_value=False) as wait,
+            patch("urllib.request.urlopen",side_effect=[TimeoutError(),Reply(b"fixture")]) as urlopen,
+        ):
+            app.install(self.folder,print,cancel)
+            wait.assert_called_once_with(1)
             self.assertEqual(urlopen.call_count,2)
             self.assertEqual((self.folder/"test.bin").read_bytes(),b"fixture")
 

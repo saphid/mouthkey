@@ -32,5 +32,7 @@ jobs:
           mediapipe==0.10.21 onnxruntime==1.23.2
       - name: Check CTC scoring and normalization
         run: PYTHONPATH=Research python Tests/check.py
-      - name: Check download cancellation, integrity and retry
-        run: python Tests/install.py
+      - name: Check desktop runtime imports
+        run: python -c "import MouthKey; MouthKey.prepare_runtime()"
+      - name: Check download cancellation, integrity and retry without site packages
+        run: python -S Tests/install.py
