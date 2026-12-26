@@ -41,8 +41,12 @@ class InstallTest(unittest.TestCase):
     def test_retry_and_reuse(self):
         with patch("urllib.request.urlopen",side_effect=[TimeoutError(),Reply(b"fixture")]) as urlopen:
             app.install(self.folder,print)
-            app.install(self.folder,print)
             self.assertEqual(urlopen.call_count,2)
+            self.assertEqual((self.folder/"test.bin").read_bytes(),b"fixture")
+
+        with patch("urllib.request.urlopen",return_value=Reply(b"fixture")) as urlopen:
+            app.install(self.folder,print)
+            urlopen.assert_not_called()
         self.assertTrue(app.valid(self.folder/"test.bin"))
 
 
