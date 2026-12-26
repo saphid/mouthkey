@@ -155,15 +155,17 @@ class Take:
         if self.transform is not None:
             geom += (self.transform-geom)*[.4,.4,.72,.72]
         self.transform = geom
-        x,y,a,b = geom
-        inv = np.float32([[a,-b,x-43.5*(a-b)],[b,a,y-43.5*(a+b)]])
-        crop = cv2.warpAffine(cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY),inv,(88,88),
-                              flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
         if self.start is None:
             self.start = stamp
         self.last = stamp
         end = min(LIMIT,round((stamp-self.start)*25)+1)
-        self.crops.extend([crop]*max(0,end-len(self.crops)))
+        if end <= len(self.crops):
+            return True
+        x,y,a,b = geom
+        inv = np.float32([[a,-b,x-43.5*(a-b)],[b,a,y-43.5*(a+b)]])
+        crop = cv2.warpAffine(cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY),inv,(88,88),
+                              flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
+        self.crops.extend([crop]*(end-len(self.crops)))
         return True
 
 
@@ -196,11 +198,12 @@ def transcribe(model, src, stop, cancel, emit, file=False):
                 frame_index += 1
                 if stamp > 8 and not take.crops:
                     raise ValueError("No face found. Try better lighting.")
+                previous = len(take.crops)
                 if not take.add(img,stamp,mesh):
                     emit("status","Center your face in the camera.")
                     continue
                 n = len(take.crops)
-                if not file and (n==1 or n%5==0):
+                if not file and n>previous and (n==1 or n%5==0):
                     emit("preview",cv2.imencode(".png",take.crops[-1])[1].tobytes())
                 emit("status",f"Reading lips · {n/25:.1f} / 18 seconds")
                 if draft and draft.done():
