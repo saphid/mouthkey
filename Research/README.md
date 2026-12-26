@@ -30,7 +30,7 @@ This is a late selection method. If every audio candidate misses a word, the lip
 
 ## Compare a local video
 
-Use the [source download](https://github.com/saphid/mouthkey/archive/refs/heads/main.zip) or clone the repo. Install [uv](https://docs.astral.sh/uv/) and [FFmpeg](https://ffmpeg.org/download.html). Open MouthKey once to get the visual model. The first comparison also downloads [Whisper small.en](https://huggingface.co/Systran/faster-whisper-small.en) and [base.en](https://huggingface.co/Systran/faster-whisper-base.en). Make a short recording with a consenting speaker, a visible face, and a working microphone. Run the command from the repository root.
+Use the [source download](https://github.com/saphid/mouthkey/archive/refs/heads/main.zip) or clone the repo. Install [uv](https://docs.astral.sh/uv/) and [FFmpeg](https://ffmpeg.org/download.html). Open MouthKey once to get the visual model. The tool downloads [Whisper small.en](https://huggingface.co/Systran/faster-whisper-small.en) on first use. It downloads [base.en](https://huggingface.co/Systran/faster-whisper-base.en) when it first has a nonblank transcript and usable video to compare. Make a short recording with a consenting speaker, a visible face, and a working microphone. Run the command from the repository root.
 
 ```sh
 uv run --python 3.12 Research/compare.py example.mp4 --seconds 5

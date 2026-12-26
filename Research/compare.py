@@ -34,7 +34,6 @@ def compare(args):
     if len(audio)<8000 or np.max(np.abs(audio))<1e-5:
         raise ValueError("No usable audio in that interval.")
     primary=WhisperModel(args.small,device="cpu",compute_type="int8",cpu_threads=2)
-    secondary=WhisperModel(args.base,device="cpu",compute_type="int8",cpu_threads=2)
 
     def transcribe(engine,beam):
         segments,_=engine.transcribe(audio,language="en",temperature=0.,beam_size=beam,
@@ -42,7 +41,6 @@ def compare(args):
         return " ".join(s.text.strip() for s in segments).strip()
 
     original=transcribe(primary,5)
-    choices=[transcribe(secondary,5),original,transcribe(secondary,1)]
     result={"microphone":original,"combined":original,"status":"Audio retained"}
     if not normalize(original):
         return {**result,"status":"Audio was blank. No change."}
@@ -68,6 +66,8 @@ def compare(args):
             raise ValueError("Video and audio duration mismatch.")
     except ValueError as exc:
         return {**result,"status":str(exc)+" Audio retained."}
+    secondary=WhisperModel(args.base,device="cpu",compute_type="int8",cpu_threads=2)
+    choices=[transcribe(secondary,5),original,transcribe(secondary,1)]
     reader=Model(args.model)
     pixels=(np.stack(take.crops).astype(np.float32)/255-.421)/.165
     logp,=reader.session.run(["log_probs"],{"video":pixels[None,None]})
