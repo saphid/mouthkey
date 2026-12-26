@@ -24,11 +24,6 @@ import urllib.error
 import shutil
 import webbrowser
 
-import numpy as np
-import cv2
-import mediapipe as mp
-import onnxruntime as ort
-
 CARD = "https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx"
 REVISION = "9359b251b8d9b8e2d63bada99013bb92eee3b087"
 FILES = {
@@ -106,6 +101,8 @@ def _install(folder, status, cancel):
 
 class Model:
     def __init__(self, folder):
+        import onnxruntime as ort
+
         if not all(valid(folder / f) for f in FILES):
             raise ValueError("Model missing or damaged. Download it again.")
         self.tokens = json.loads((folder / "tokens.json").read_text(encoding="utf-8"))
@@ -116,6 +113,8 @@ class Model:
                                            options, providers=["CPUExecutionProvider"])
 
     def read(self, crops):
+        import numpy as np
+
         x = (np.stack(crops).astype(np.float32) / 255 - .421) / .165
         scores, = self.session.run(["log_probs"], {"video": x[None, None]})
         ids = scores.argmax(axis=-1)
@@ -132,6 +131,9 @@ class Take:
         self.crops = []
 
     def add(self, frame, stamp, mesh):
+        import cv2
+        import numpy as np
+
         h, w = frame.shape[:2]
         detections = mesh.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)).multi_face_landmarks
         if self.last is not None and stamp-self.last > .50:
@@ -166,6 +168,9 @@ class Take:
 
 
 def transcribe(model, src, stop, cancel, emit, file=False):
+    import cv2
+    import mediapipe as mp
+
     source = cv2.VideoCapture(src)
     try:
         if not source.isOpened():
@@ -427,6 +432,10 @@ def window(args):
 
 def self_test(directory):
     """Test the packaged widgets, local face graph and inference runtime without a camera."""
+    import cv2
+    import mediapipe as mp
+    import numpy as np
+    import onnxruntime as ort
     import tkinter as tk
     root=tk.Tk()
     root.withdraw()
@@ -445,6 +454,15 @@ def self_test(directory):
         Model(directory).read([np.zeros((88,88),np.uint8)]*15)
 
 
+def prepare_runtime():
+    """Load native libraries on the main thread before starting any workers."""
+    import cv2
+    import mediapipe
+    import onnxruntime
+
+    cv2.setNumThreads(1)
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",type=Path,default=DEFAULT)
@@ -452,7 +470,7 @@ if __name__=="__main__":
     parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--video",help="Read an upright video locally instead of starting the app.")
     args=parser.parse_args()
-    cv2.setNumThreads(1)
+    prepare_runtime()
     if args.self_test:
         self_test(args.model)
     elif args.video:

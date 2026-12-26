@@ -11,11 +11,13 @@ from pathlib import Path
 import subprocess
 import sys
 import json
+import cv2
+import mediapipe as mp
 import numpy as np
 from faster_whisper import WhisperModel
 from fusion import ctc_text, normalize, greedy
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from MouthKey import Model, Take, DEFAULT, FILES, mp, cv2
+from MouthKey import Model, Take, DEFAULT, FILES
 
 
 def compare(args):

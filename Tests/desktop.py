@@ -9,6 +9,7 @@ import MouthKey as mk
 
 directory=Path(sys.argv[1])
 movie=sys.argv[2]
+mk.prepare_runtime()
 model=mk.Model(directory)
 real_transcribe=mk.transcribe
 original_mainloop=tk.Tk.mainloop
