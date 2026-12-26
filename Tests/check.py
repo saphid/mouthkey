@@ -1,7 +1,10 @@
 """Exhaustive toy checks for the candidate scoring math."""
 import itertools
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import numpy as np
-from fusion import ctc_text, greedy, normalize
+from fusion import ctc_text, greedy, normalize, run
 
 rng=np.random.default_rng(77)
 pieces=['<blank>','<unk>','▁','A','AA','▁A','▁AA','<eos>']
@@ -20,3 +23,12 @@ for n in range(1,6):
 assert greedy(np.eye(8)[[5,5,0,5,7]],pieces)=='a a'
 assert normalize("Hi, I’m HERE!")=="hi i'm here"
 print('CTC enumeration and normalization passed')
+
+with TemporaryDirectory() as directory:
+    manifest=Path(directory)/'clips.jsonl'
+    output=Path(directory)/'results.jsonl'
+    manifest.write_text('{"id":"a"}\n{"id":"b"}\n{"id":"c"}\n')
+    output.write_text('{"id":"b"}\n')
+    run(SimpleNamespace(manifest=manifest,output=output,start=1,stop=2))
+    assert output.read_text()=='{"id":"b"}\n'
+print('Completed range resumed without models')

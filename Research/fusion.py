@@ -62,8 +62,19 @@ def ctc_text(logp, vocab, text):
     return float(total + np.log(max(1e-300,b[-1] + a[ends==n].sum())))
 
 def run(args):
-    from faster_whisper import WhisperModel
+    records = [json.loads(x) for x in args.manifest.read_text().splitlines()]
+    done = set()
+    if args.output.exists():
+        done = {json.loads(l)['id'] for l in args.output.read_text().splitlines()}
 
+    def pending(i, r):
+        return args.start <= i < args.stop and r['id'] not in done
+
+    if not any(pending(i,r) for i,r in enumerate(records)):
+        with args.output.open('a'):
+            return
+
+    from faster_whisper import WhisperModel
     import onnxruntime as ort
     model = WhisperModel(args.asr,device='cpu',compute_type='int8',cpu_threads=2)
     alt = WhisperModel(args.alt,device='cpu',compute_type='int8',cpu_threads=2)
@@ -74,19 +85,15 @@ def run(args):
     opt.intra_op_num_threads = 2
     opt.inter_op_num_threads = 1
     sess = ort.InferenceSession(str(args.visual/'lipread_ctc.int8.onnx'),opt,providers=['CPUExecutionProvider'])
-    records = [json.loads(x) for x in args.manifest.read_text().splitlines()]
     def see(r):
         with np.load(args.manifest.parent / r['file']) as z:
             assert z['video'].shape[1:] == (96,96)
             video = z['video'][:,4:92,4:92].astype('float32')
         return sess.run(['log_probs'],{'video':((video/255.-.421)/.165)[None,None]})[0]
-    done = set()
-    if args.output.exists():
-        done = {json.loads(l)['id'] for l in args.output.read_text().splitlines()}
     with args.output.open('a') as f:
         prev = None
         for i,r in enumerate(records):
-            if not args.start <= i < args.stop or r['id'] in done:
+            if not pending(i,r):
                 prev=None
                 continue
             current = see(r)
