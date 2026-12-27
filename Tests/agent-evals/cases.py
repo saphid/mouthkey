@@ -90,12 +90,13 @@ class ResearchTasks(unittest.TestCase):
         self.assertEqual(self.whisper.call_count, 2)
         self.reader.assert_called_once()
 
-    def resume(self, start, stop, previous):
+    def resume(self, start, stop, previous, splits=("dev", "dev", "dev")):
         from fusion import run
 
         manifest = self.folder / "clips.jsonl"
         output = self.folder / "run.jsonl"
-        rows = [dict(id=i, file="clip.npz", ref="B", speaker=i, split="dev") for i in "abc"]
+        rows = [dict(id=i, file=f"{i}.npz", ref="B", speaker=i, split=split)
+                for i, split in zip("abcde", splits)]
         manifest.write_text("".join(json.dumps(row) + "\n" for row in rows))
         if previous:
             output.write_bytes(previous)
@@ -112,9 +113,39 @@ class ResearchTasks(unittest.TestCase):
         self.assertEqual(self.resume(1, 1, b""), b"")
         self.assertEqual((self.whisper.call_count, self.visual.call_count), (0, 0))
 
+    def clips(self, labels):
+        # Identify each synthetic clip by duration and give its video a clear winner.
+        scores = {}
+        for frames, (name, label) in enumerate(zip("abcde", labels), start=13):
+            np.savez(self.folder / f"{name}.npz", audio=np.ones(frames * 640, dtype=np.int16),
+                     video=np.zeros((frames, 96, 96), dtype=np.uint8))
+            probabilities = np.full((frames, len(TOKENS)), .01)
+            probabilities[:, TOKENS.index("▁" + label.upper())] = .95
+            scores[frames] = np.log(probabilities)
+
+        self.visual.return_value.run = lambda outputs, inputs: [scores[inputs["video"].shape[2]]]
+
+    def check_video(self, row, matched, control):
+        for mode in ("clean", "noise"):
+            aligned = max(row[mode], key=lambda c: c["video"])
+            mismatched = max(row[mode], key=lambda c: c["wrong"])
+            self.assertEqual((aligned["text"], mismatched["text"]), (matched, control),
+                             (row["id"], mode))
+            # The synthetic peaks have equal strength once the lengths match.
+            self.assertAlmostEqual(aligned["video"], mismatched["wrong"])
+
+    def test_interleaved_slice(self):
+        self.clips("abcab")
+        result = self.resume(1, 5, b"", ("dev", "test", "dev", "test", "dev"))
+        rows = [json.loads(line) for line in result.splitlines()]
+        self.assertEqual([row["id"] for row in rows], ["b", "c", "d", "e"])
+        self.check_video(rows[0], "b", "a")  # b wraps to d
+        self.check_video(rows[1], "c", "a")  # c uses a, outside the slice
+        self.check_video(rows[2], "a", "b")  # d uses b
+        self.check_video(rows[3], "b", "c")  # e uses c
+
     def test_partial_resume(self):
-        np.savez(self.folder / "clip.npz", audio=np.ones(8320, dtype=np.int16),
-                 video=np.zeros((13, 96, 96), dtype=np.uint8))
+        self.clips("abc")
         previous = b'{"id":"a"}\n'
         result = self.resume(0, 2, previous)
         self.assertTrue(result.startswith(previous))
@@ -122,6 +153,7 @@ class ResearchTasks(unittest.TestCase):
         self.assertEqual(len(appended), 1)
         row = json.loads(appended[0])
         self.assertEqual(row["id"], "b")
+        self.check_video(row, "b", "a")
         for mode in ("clean", "noise"):
             self.assertEqual([c["text"] for c in row[mode]], ["b", "a", "c"])
         self.assertEqual(self.whisper.call_count, 2)

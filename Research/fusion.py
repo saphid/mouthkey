@@ -91,14 +91,18 @@ def run(args):
             video = z['video'][:,4:92,4:92].astype('float32')
         return sess.run(['log_probs'],{'video':((video/255.-.421)/.165)[None,None]})[0]
     with args.output.open('a') as f:
+        # The first clip wraps to the last in its split. Skipped rows still count.
+        last_by_split = {r['split']: r for r in records}
         prev = None
         for i,r in enumerate(records):
+            control = last_by_split[r['split']]
+            last_by_split[r['split']] = r
             if not pending(i,r):
                 prev=None
                 continue
             current = see(r)
             if prev is None or records[i-1]['split']!=r['split']:
-                prev = see(next(q for q in reversed(records) if q['split']==r['split']))
+                prev = see(control)
             # Length-match the wrong video to keep the speech rate control simple.
             wrong = prev[np.linspace(0,len(prev)-1,len(current)).round().astype(int)]
             prev = current
