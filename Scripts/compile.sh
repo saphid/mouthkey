@@ -26,5 +26,5 @@ if [[ "${1:-}" == render ]]; then
   rpath="@executable_path/onnxruntime-osx-arm64-1.32.0/lib"
 fi
 xcrun swiftc -swift-version 5 -target "$arch" -O -whole-module-optimization -parse-as-library \
-  "${src[@]}" .build/Runtime.o -import-objc-header Sources/Runtime.h -L "$rt/lib" -lonnxruntime \
+  "${src[@]}" .build/Runtime.o -import-objc-header Sources/Runtime.h -L "$rt/lib" -lonnxruntime -framework Accelerate \
   -Xlinker -rpath -Xlinker "$rpath" -o "$out"
