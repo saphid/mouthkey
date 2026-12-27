@@ -1,4 +1,5 @@
 #include "Runtime.h"
+#include "Tokens.h"
 #include <onnxruntime_c_api.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,16 +72,14 @@ int mk_run(void *ptr, const float *pixels, int frames, int32_t *ids, char *err) 
     ONNXTensorElementDataType type;
     CHECK(GetTensorShapeElementCount(shape, &count));
     CHECK(GetTensorElementType(shape, &type));
-    if (count != (size_t)frames*5049 || type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+    if (count != (size_t)frames*MK_TOKEN_COUNT || type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
         snprintf(err, 512, "Unexpected model output.");
         goto failure;
     }
     float *scores;
     CHECK(GetTensorMutableData(out, (void **)&scores));
-    for (int t = 0; t < frames; ++t, scores += 5049) {
-        int best = 0;
-        for (int i = 1; i<5049; i++) if (scores[i] > scores[best]) best = i;
-        ids[t] = best;
+    for (int t = 0; t < frames; ++t, scores += MK_TOKEN_COUNT) {
+        ids[t] = mk_best_token(scores);
     }
     ok = 1;
 failure:
