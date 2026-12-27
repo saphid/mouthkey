@@ -14,6 +14,7 @@ root = Path(__file__).resolve().parents[2]
 revisions = {
     "before": "570f32f25a66fcf80cf7453317f81340137c643d",
     "after-compare": "b70d99d73be70bad63f7dd769ee82c366f687530",
+    "before-control": "ea17b36ef2f6f5d5503d69753ea8f6f1062b0fea",
 }
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source", choices=[*revisions, "current"], default="current", nargs="?")

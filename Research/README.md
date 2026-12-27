@@ -51,6 +51,8 @@ Read the [protocol](protocol.md). Create one NPZ file per clip with `audio` as a
 
 Use a new output path for each data or model change. Inference can resume an interrupted file by ID. Keep outputs private because they contain transcripts.
 
+The mismatched video comes from the previous clip in the same split, wrapping to the last clip for the first row. Keep those clips available even outside the requested range. Older runs that resumed, started mid-split or interleaved splits could use the wrong control. Use a fresh output path to recompute those scores. Resuming preserves existing rows.
+
 ```sh
 uv run --python 3.12 --with numpy==1.26.4 --with onnxruntime==1.32.0 --with faster-whisper==1.2.1 --with ctranslate2==4.9.4 python Research/fusion.py manifest.jsonl MODEL_DIRECTORY run.jsonl
 node Research/score.mjs run.jsonl
