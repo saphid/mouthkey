@@ -1,5 +1,4 @@
 """Exhaustive toy checks for the candidate scoring math."""
-import itertools
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,16 +8,29 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 from fusion import ctc_text, greedy, normalize, run
 
+
+def path_totals(frames, pieces):
+    totals = {}
+
+    def visit(frame, previous, text, probability):
+        if frame == len(frames):
+            totals[text] = totals.get(text, 0) + probability
+            return
+        for token, weight in enumerate(frames[frame]):
+            piece = pieces[token] if token != 0 and token != previous else ''
+            visit(frame + 1, token, text + piece, probability * weight)
+
+    visit(0, 0, '', 1.0)
+    return totals
+
+
 rng=np.random.default_rng(77)
 pieces=['<blank>','<unk>','▁','A','AA','▁A','▁AA','<eos>']
 vocab={c:i for i,c in enumerate(pieces) if 1<i<len(pieces)-1}
 vocab['max']=3
 for n in range(1,6):
     p=rng.dirichlet(np.ones(len(pieces)),size=n)
-    totals={}
-    for ids in itertools.product(range(len(pieces)),repeat=n):
-        seq=''.join(pieces[k] for j,k in enumerate(ids) if k and (j==0 or ids[j-1]!=k))
-        totals[seq]=totals.get(seq,0)+np.prod(p[range(n),ids])
+    totals = path_totals(p.tolist(), pieces)
     for s in ['','a','aa','aaa','a a','a aa','aa a']:
         canonical=('▁'+s.upper().replace(' ','▁')) if s else ''
         result=np.exp(ctc_text(np.log(p),vocab,s))
