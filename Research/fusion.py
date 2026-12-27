@@ -85,10 +85,9 @@ def run(args):
     opt.intra_op_num_threads = 2
     opt.inter_op_num_threads = 1
     sess = ort.InferenceSession(str(args.visual/'lipread_ctc.int8.onnx'),opt,providers=['CPUExecutionProvider'])
-    def see(r):
-        with np.load(args.manifest.parent / r['file']) as z:
-            assert z['video'].shape[1:] == (96,96)
-            video = z['video'][:,4:92,4:92].astype('float32')
+    def see(video):
+        assert video.shape[1:] == (96,96)
+        video = video[:,4:92,4:92].astype('float32')
         return sess.run(['log_probs'],{'video':((video/255.-.421)/.165)[None,None]})[0]
     with args.output.open('a') as f:
         # The first clip wraps to the last in its split. Skipped rows still count.
@@ -100,15 +99,17 @@ def run(args):
             if not pending(i,r):
                 prev=None
                 continue
-            current = see(r)
-            if prev is None or records[i-1]['split']!=r['split']:
-                prev = see(control)
+            with np.load(args.manifest.parent / r['file']) as clip:
+                current = see(clip['video'])
+                if prev is None or records[i-1]['split']!=r['split']:
+                    with np.load(args.manifest.parent / control['file']) as other:
+                        prev = see(other['video'])
+                clean = clip['audio']
             # Length-match the wrong video to keep the speech rate control simple.
             wrong = prev[np.linspace(0,len(prev)-1,len(current)).round().astype(int)]
             prev = current
-            with np.load(args.manifest.parent/r['file']) as z:
-                assert z['audio'].dtype == np.int16
-                clean = z['audio'].astype('float32')/32768
+            assert clean.dtype == np.int16
+            clean = clean.astype('float32')/32768
             assert abs(len(clean)-len(current)*640)<=640
             seed = int(hashlib.sha256(r['id'].encode()).hexdigest()[:8],16)
             noise = np.random.default_rng(seed).standard_normal(len(clean)).astype('float32')
