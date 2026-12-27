@@ -73,10 +73,12 @@ def compare(args):
     logp,=reader.session.run(["log_probs"],{"video":pixels[None,None]})
     vocab={s:i for i,s in enumerate(reader.tokens) if 1<i<len(reader.tokens)-1}
     vocab["max"]=max(map(len,vocab))
-    scores=[ctc_text(logp,vocab,normalize(s))/len(logp) for s in choices]
+    texts=[normalize(s) for s in choices]
+    by_text={s:ctc_text(logp,vocab,s)/len(logp) for s in set(texts)}
+    scores=[by_text[s] for s in texts]
     winner=max([1,0,2],key=lambda j:scores[j])
     result["lip_only"]=greedy(logp,reader.tokens)
-    if scores[winner]-scores[1]>.10 and normalize(choices[winner]):
+    if scores[winner]-scores[1]>.10 and texts[winner]:
         result.update(combined=choices[winner],status="Visual model preferred an alternate transcript")
     return result
 
