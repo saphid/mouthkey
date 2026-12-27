@@ -185,7 +185,8 @@ def transcribe(model, src, stop, cancel, emit, file=False):
         rate = source.get(cv2.CAP_PROP_FPS) or 25
         start = time.monotonic()
         frame_index = 0
-        draft = None
+        pending = None
+        latest_draft = None
         next_draft = 30
         with mp.solutions.face_mesh.FaceMesh(max_num_faces=2) as mesh, ThreadPoolExecutor(1) as pool:
             while not stop.is_set() and not cancel.is_set() and len(take.crops)<LIMIT:
@@ -206,11 +207,12 @@ def transcribe(model, src, stop, cancel, emit, file=False):
                 if not file and n>previous and (n==1 or n%5==0):
                     emit("preview",cv2.imencode(".png",take.crops[-1])[1].tobytes())
                 emit("status",f"Reading lips · {n/25:.1f} / 18 seconds")
-                if draft and draft.done():
-                    emit("draft",draft.result())
-                    draft = None
-                if next_draft <= n < LIMIT and not draft and not file and not stop.is_set() and not cancel.is_set():
-                    draft = pool.submit(model.read,take.crops.copy())
+                if pending and pending.done():
+                    emit("draft",pending.result())
+                    pending = None
+                if next_draft <= n < LIMIT and not pending and not file and not stop.is_set() and not cancel.is_set():
+                    pending = pool.submit(model.read,take.crops.copy())
+                    latest_draft = n, pending
                     next_draft = n+30
             source.release()
             emit("status","Finishing…")
@@ -218,6 +220,10 @@ def transcribe(model, src, stop, cancel, emit, file=False):
             return ""
         if len(take.crops)<12:
             raise ValueError("Too short. Try a full phrase.")
+        if latest_draft is not None:
+            count, prediction = latest_draft
+            if count == len(take.crops) and prediction.exception() is None:
+                return prediction.result()
         return model.read(take.crops)
     finally:
         source.release()
