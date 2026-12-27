@@ -28,10 +28,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python dependencies
-        run: >-
-          python -m pip install --only-binary=:all: --no-compile
-          numpy==1.26.4 opencv-contrib-python==4.11.0.86
-          mediapipe==0.10.21 onnxruntime==1.23.2
+        run: |
+          python -m pip install --only-binary=:all: --no-compile uv==0.13.10
+          uv pip install --python "$(command -v python)" --only-binary=:all: -r MouthKey.py
       - name: Check CTC scoring and normalization
         run: PYTHONPATH=Research python Tests/check.py
       - name: Check audio fallback and resumed video comparisons
