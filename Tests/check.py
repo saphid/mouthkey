@@ -1,8 +1,11 @@
 """Exhaustive toy checks for the candidate scoring math."""
 import itertools
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 from fusion import ctc_text, greedy, normalize, run
 

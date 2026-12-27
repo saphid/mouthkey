@@ -30,7 +30,12 @@ with TemporaryDirectory() as directory:
                 ["git", "show", f"{revisions[source]}:{name}"], cwd=root
             )
         (home / name).write_bytes(data)
-    env = {"HOME": directory, "USERPROFILE": directory, "TMPDIR": directory}
+    env = {
+        "HOME": directory,
+        "USERPROFILE": directory,
+        "TMPDIR": directory,
+        "OPENBLAS_NUM_THREADS": "1",
+    }
     if "SystemRoot" in os.environ:
         env["SystemRoot"] = os.environ["SystemRoot"]
     result = subprocess.run(
