@@ -116,15 +116,19 @@ def run(args):
             noisy = clean + noise*(np.linalg.norm(clean)/np.linalg.norm(noise))
             row = dict(id=r['id'],speaker=r['speaker'],split=r['split'],ref=normalize(r['ref']),
                        visual=greedy(current,pieces))
+            scores = {}
             for mode,audio in [('clean',clean),('noise',noisy)]:
                 audio=audio/max(1.,float(np.abs(audio).max()))
                 choices = []
                 for engine,beam in [(model,5),(alt,5),(model,1)]:
                     segments,_=engine.transcribe(audio,language='en',temperature=0.,
                         beam_size=beam, condition_on_previous_text=False)
-                    choices.append(normalize(' '.join(q.text for q in segments)))
-                row[mode]=[dict(text=s,video=ctc_text(current,vocab,s)/len(current),
-                                wrong=ctc_text(wrong,vocab,s)/len(current)) for s in choices]
+                    text = normalize(' '.join(q.text for q in segments))
+                    if text not in scores:
+                        scores[text] = dict(text=text,video=ctc_text(current,vocab,text)/len(current),
+                                            wrong=ctc_text(wrong,vocab,text)/len(current))
+                    choices.append(scores[text])
+                row[mode] = choices
             print(json.dumps(row),file=f,flush=True)
             if i%10==0:print(i+1,len(records),flush=True)
 if __name__=='__main__':
