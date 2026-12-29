@@ -1,5 +1,7 @@
 """Exhaustive toy checks for the candidate scoring math."""
 import os
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -47,3 +49,22 @@ with TemporaryDirectory() as directory:
     run(SimpleNamespace(manifest=manifest,output=output,start=1,stop=2))
     assert output.read_text()=='{"id":"b"}\n'
 print('Completed range resumed without models')
+
+# Help and validation should work without any third-party packages.
+script = Path(__file__).resolve().parents[1] / "Research" / "compare.py"
+with TemporaryDirectory() as folder:
+    video = Path(folder) / "clip.mp4"
+    video.touch()
+    for args, code, message in [
+        (["--help"], 0, "Compare English audio-only"),
+        ([Path(folder) / "missing"], 2, "Choose a local movie."),
+        ([video, "--seconds", "0"], 2, "Choose 0.5 to 18 seconds"),
+        ([video, "--start", "-1"], 2, "nonnegative start time"),
+        ([video, "--model", folder], 2, "Install the camera model"),
+    ]:
+        result = subprocess.run(
+            [sys.executable, "-ESB", script, *args], capture_output=True, text=True
+        )
+        assert result.returncode == code, (args, result.stderr)
+        assert message in (result.stderr if code else result.stdout), args
+print("Comparison CLI help and validation passed without site packages")
