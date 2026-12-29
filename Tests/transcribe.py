@@ -33,6 +33,7 @@ class FinishTest(unittest.TestCase):
         with (
             patch.dict(sys.modules, cv2=cv2, mediapipe=MagicMock()),
             patch.object(app, "Take", return_value=take),
+            patch.object(app, "preview_bytes", return_value=b"preview"),
         ):
             return app.transcribe(Mock(read=predict), 0, stop, cancel, lambda *_: None)
 
