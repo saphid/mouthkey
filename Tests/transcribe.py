@@ -72,4 +72,6 @@ class FinishTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    # Include the headless desktop checks in the existing CI entry point.
+    from window_polling import PollingTest
     unittest.main()

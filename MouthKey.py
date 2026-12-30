@@ -287,6 +287,9 @@ def window(args):
     camera=tk.IntVar(value=args.camera)
     auto=tk.BooleanVar(value=False)
     closing=False
+    # Startup calls handle directly. Keep ownership while draining, since a
+    # Windows shortcut can call begin from inside handle.
+    polling=True
 
     def change(new):
         nonlocal state
@@ -337,7 +340,7 @@ def window(args):
         except Exception as exc:
             emit("error",str(exc)[:230])
     def begin(load,download=False):
-        nonlocal previous
+        nonlocal previous,polling
         previous=transcript.get("1.0","end-1c")
         change("loading" if load else "active")
         stop.clear()
@@ -347,6 +350,9 @@ def window(args):
             root.title("MouthKey · Camera active")
         status.set("Preparing model…" if load else "Camera starting…")
         threading.Thread(target=task,args=(load,download,camera.get()),daemon=True).start()
+        if not polling:
+            polling=True
+            root.after(50,handle)
     def toggle(event=None):
         if state=="active":
             stop.set()
@@ -371,7 +377,7 @@ def window(args):
         abort()
         root.after(35000,root.destroy)
     def handle():
-        nonlocal model
+        nonlocal model,polling
         while not jobs.empty():
             kind,value=jobs.get()
             if closing:
@@ -412,7 +418,11 @@ def window(args):
                     image.configure(image=image.image)
                 elif kind=="status":
                     status.set(value)
-        root.after(50,handle)
+        # Only the Windows hotkey thread can enqueue work between tasks.
+        if sys.platform=="win32" or state not in ("setup","ready"):
+            root.after(50,handle)
+        else:
+            polling=False
     primary=ttk.Button(controls,command=toggle)
     primary.pack(side="left")
     discard=ttk.Button(controls,text="Cancel",command=abort)
