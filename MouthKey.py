@@ -169,6 +169,11 @@ class Take:
         return True
 
 
+def preview_bytes(crop):
+    """Tk reads binary PGM directly from Take's 88×88 uint8 grayscale crop."""
+    return b"P5\n88 88\n255\n" + crop.tobytes()
+
+
 def transcribe(model, src, stop, cancel, emit, file=False):
     import cv2
     import mediapipe as mp
@@ -205,7 +210,7 @@ def transcribe(model, src, stop, cancel, emit, file=False):
                     continue
                 n = len(take.crops)
                 if not file and n>previous and (n==1 or n%5==0):
-                    emit("preview",cv2.imencode(".png",take.crops[-1])[1].tobytes())
+                    emit("preview",preview_bytes(take.crops[-1]))
                 emit("status",f"Reading lips · {n/25:.1f} / 18 seconds")
                 if pending and pending.done():
                     emit("draft",pending.result())
@@ -441,7 +446,6 @@ def window(args):
 
 def self_test(directory):
     """Test the packaged widgets, local face graph and inference runtime without a camera."""
-    import cv2
     import mediapipe as mp
     import numpy as np
     import onnxruntime as ort
@@ -452,8 +456,15 @@ def self_test(directory):
     field.insert("1.0","Local")
     if field.get("1.0","end-1c")!="Local":
         raise RuntimeError("Text editor failed")
-    image=tk.PhotoImage(data=cv2.imencode(".png",np.zeros((88,88),np.uint8))[1].tobytes())
-    if image.width()!=88: raise RuntimeError("Thumbnail failed")
+    crop=np.zeros((88,88),np.uint8)
+    samples=[(0,0,32),(1,0,0),(2,0,10),(3,0,255),(87,87,127)]
+    for x,y,value in samples:
+        crop[y,x]=value
+    image=tk.PhotoImage(data=preview_bytes(crop))
+    if (image.width(),image.height())!=(88,88) or any(
+        image.get(x,y)!=(value,)*3 for x,y,value in samples
+    ):
+        raise RuntimeError("Thumbnail failed")
     root.destroy()
     with mp.solutions.face_mesh.FaceMesh(max_num_faces=2) as mesh:
         mesh.process(np.zeros((480,640,3),np.uint8))
