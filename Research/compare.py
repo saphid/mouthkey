@@ -11,11 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import json
-import cv2
-import mediapipe as mp
-import numpy as np
-from faster_whisper import WhisperModel
-from fusion import ctc_text, normalize, greedy
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from MouthKey import Model, Take, DEFAULT, FILES
 
@@ -27,6 +23,16 @@ def compare(args):
         raise ValueError("Choose 0.5 to 18 seconds and a nonnegative start time.")
     if not all((args.model/name).exists() for name in FILES):
         raise ValueError("Install the camera model in MouthKey first, or use --model.")
+
+    import mediapipe as mp
+    import numpy as np
+    from faster_whisper import WhisperModel
+    from fusion import ctc_text, normalize, greedy
+
+    if __name__ == "__main__":
+        import cv2
+        cv2.setNumThreads(1)
+
     cmd = ["ffmpeg","-nostdin","-v","error","-threads","2","-ss",str(args.start),"-i",
            str(args.video.resolve()),"-t",str(args.seconds)]
     pcm=subprocess.check_output(cmd+["-map","0:a:0","-ac","1","-ar","16000","-f","s16le","-"])
@@ -91,7 +97,6 @@ if __name__=="__main__":
     p.add_argument("--seconds",type=float,default=8)
     p.add_argument("--small",default="small.en")
     p.add_argument("--base",default="base.en")
-    cv2.setNumThreads(1)
     try:
         print(json.dumps(compare(p.parse_args()),indent=2))
     except (OSError,ValueError,subprocess.CalledProcessError) as exc:
