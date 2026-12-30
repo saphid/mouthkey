@@ -133,6 +133,16 @@ class PollingTest(unittest.TestCase):
         w.tick()
         self.assertFalse(w.timers)
 
+    def test_close_idle(self):
+        for installed in (False, True):
+            with Window().open("linux", installed=installed) as w:
+                if installed:
+                    w.finish()
+                    w.tick()
+                w.close()
+                w.root.destroy.assert_called_once()
+                self.assertFalse(w.timers)
+
     def test_close_waits_for_worker(self):
         w = self.enterContext(Window().open("linux", installed=True))
         w.close()
