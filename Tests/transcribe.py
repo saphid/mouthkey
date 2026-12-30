@@ -9,12 +9,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import MouthKey as app
 
 
+class Frame(int):
+    """Keep the frame ID for draft assertions and provide grayscale pixels."""
+    def tobytes(self):
+        return bytes([self]) * (88 * 88)
+
+
 class FinishTest(unittest.TestCase):
     def finish(self, frames, predict, discard=False):
         stop, cancel = threading.Event(), threading.Event()
         cv2 = MagicMock()
         source = cv2.VideoCapture.return_value
-        images = iter(range(frames))
+        images = map(Frame, range(frames))
+        self.previews = []
 
         def read():
             image = next(images, None)
@@ -33,9 +40,17 @@ class FinishTest(unittest.TestCase):
         with (
             patch.dict(sys.modules, cv2=cv2, mediapipe=MagicMock()),
             patch.object(app, "Take", return_value=take),
-            patch.object(app, "preview_bytes", return_value=b"preview"),
         ):
-            return app.transcribe(Mock(read=predict), 0, stop, cancel, lambda *_: None)
+            def emit(kind, value):
+                if kind == "preview":
+                    self.previews.append(value)
+            return app.transcribe(Mock(read=predict), 0, stop, cancel, emit)
+
+    def test_preview_payloads(self):
+        self.finish(16, Mock(return_value="Final"))
+        self.assertEqual(self.previews, [
+            b"P5\n88 88\n255\n" + bytes([i]) * 7744 for i in (0, 4, 9, 14)
+        ])
 
     def test_same_crops(self):
         predict = Mock(return_value="Draft")
