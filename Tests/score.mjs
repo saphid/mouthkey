@@ -18,9 +18,12 @@ const dev={id:'1',speaker:'d',split:'dev',ref:choices[0].text,visual:'',clean:ch
 // Same hypotheses, different reference. The weaker noisy lead only wins at margin zero.
 const blank={...choices[2],video:-.95}
 const test={...dev,id:'2',speaker:'t',split:'test',ref:choices[1].text,noise:[blank,choices[1],blank]}
+function scoreRows(rows) {
+    writeFileSync(input,rows.map(row=>JSON.stringify(row)).join('\n'))
+    return JSON.parse(execFileSync(process.execPath,[score,input,input],{stdio:'pipe'}))
+}
 try {
-    writeFileSync(input,[dev,test].map(row=>JSON.stringify(row)).join('\n'))
-    const result=JSON.parse(execFileSync(process.execPath,[score,input,input]))
+    const result=scoreRows([dev,test])
     assert.deepEqual(result.selection,[['off',2],[.5,2],[.25,2],[.1,0],[.05,0],[.02,0],[.01,0],[0,0]])
     assert.equal(result.clean.margin,.1)
     assert.equal(result.nDev,1)
@@ -30,6 +33,16 @@ try {
     assert.equal(result.noise.edits.match,0)
     assert.equal(result.alwaysNoise.edits.match,4)
     assert.deepEqual(result.clean.interval,[25,25])
+
+    // Repeated speakers within either split are valid, even with distinct clip IDs.
+    const rows=[dev,test,{...dev,id:'3'},{...test,id:'4'}]
+    const repeated=scoreRows(rows)
+    assert.equal(repeated.nDev,2)
+    assert.equal(repeated.nTest,2)
+    assert.equal(repeated.clean.speakers,1)
+
+    rows.push({...test,id:'5',speaker:dev.speaker})
+    assert.throws(()=>scoreRows(rows),/AssertionError/)
 } finally {
     rmSync(folder,{recursive:true,force:true})
 }

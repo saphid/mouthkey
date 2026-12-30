@@ -81,7 +81,9 @@ function run() {
     const data=Array.from(unique.values(),withErrors)
     const development=data.filter(r=>r.split==='dev'),test=data.filter(r=>r.split==='test')
     assert(development.length && test.length)
-    assert(!test.some(t=>development.some(d=>d.speaker===t.speaker)))
+    const developmentSpeakers=new Set()
+    for(const row of development) developmentSpeakers.add(row.speaker)
+    assert(!test.some(t=>developmentSpeakers.has(t.speaker)))
     function tune(margin){
         let total=0
         for(const row of development)
